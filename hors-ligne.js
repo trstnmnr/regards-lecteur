@@ -1,0 +1,14 @@
+'use strict';
+const key='regards-mobile-'+self.registration.scope+'-01';
+const home=self.registration.scope;
+const shell=['./','./index.html','./ouvrir.js','./app.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'].map(file=>new URL(file,home).href);
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const store=await caches.open(key);
+ await store.addAll(shell.map(addr=>new Request(addr,{cache:'reload',credentials:'omit',referrerPolicy:'no-referrer'})));
+})()));
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',event=>{
+ const req=event.request;
+ if(req.method!=='GET'||!shell.includes(req.url))return;
+ event.respondWith(caches.open(key).then(async db=>await db.match(req,{ignoreVary:true})||fetch(req)));
+});

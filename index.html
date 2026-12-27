@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fbfaf6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Regards">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; manifest-src 'self'; worker-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="manifest" href="./app.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<title>Regards</title>
+<style>
+*{box-sizing:border-box}html{font:100%/1.48 -apple-system,system-ui,sans-serif;background:#fbfaf6;color:#173335}body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{margin:auto;max-width:31rem;padding:clamp(20px,7vw,46px) clamp(17px,5vw,36px)}header{display:flex;align-items:center;gap:12px;color:#0b5b4b;font:1.55rem Georgia,serif}img{border-radius:11px;width:42px}
+h1{font:normal clamp(1.95rem,7vw,2.4rem)/1.08 Georgia,serif;letter-spacing:-.04em;margin:28px 0 15px}p{margin:8px 0 14px}small,details,#state{font-size:.91rem;color:#475c59}
+#step{background:#e5f1e9;border-radius:20px;padding:18px;margin:18px 0;color:#123e34}#step p:last-child{margin-bottom:0}
+button{color:white;background:#096351;min-height:50px;width:100%;padding:12px 14px;border:0;border-radius:13px;font:inherit;font-weight:650;cursor:pointer}button:disabled{opacity:.55}
+summary{cursor:pointer;min-height:44px;padding:12px 0;font-weight:600}label{min-height:44px;display:flex;align-items:center;gap:10px;font-size:.94rem}input[type=checkbox]{width:21px;height:21px;accent-color:#096351;flex:none;margin:0}#error{color:#883c0a}strong{font-weight:650}#state{margin:20px 0 0;border-top:1px solid #d5dfd9;padding-top:12px}a{color:#0a5d50}:focus-visible{outline:3px solid #a85824;outline-offset:3px}
+@media (max-height:440px){main{padding-block:12px;max-width:44rem}h1{font-size:1.65rem;margin:14px 0}header img{width:32px}#step{margin:10px 0}}
+input[type=password]{width:100%;margin:8px 0;padding:13px;font:inherit;font-size:max(16px,1rem);background:white;border:1px solid #799a90;border-radius:12px}
+#signup{margin-bottom:8px}#picked{font-weight:620;color:#0b5b4b}button[type=submit]{margin-top:8px}[hidden]{display:none!important}
+#pick.change{background:none;color:#0b5b4b;text-decoration:underline;text-align:left;padding:0;min-height:44px;font-size:.95rem}#picked:empty{display:none}#error:not(:empty){border-radius:12px;padding:12px;background:#fff0d6}
+</style></head>
+<body><main>
+<header><img alt="" src="./icon-180.png">Regards</header>
+<h1 id="heading">Ouvrir mes projets</h1>
+<section id="install" hidden>
+<p>Ajoute d’abord Regards à ton écran d’accueil pour l’ouvrir sans les barres de Safari.</p>
+<div id="step"><strong>Dans Safari sur iPhone</strong>
+<p>1. Touche <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>.</p>
+<p>2. Si l’option apparaît, active <b>Ouvrir comme app web</b>, puis touche <b>Ajouter</b>.</p>
+<p>3. Ouvre la nouvelle icône <b>Regards</b>. Choisis ton fichier à ce moment-là.</p></div>
+<small>Si tu es dans une autre application, ouvre cette adresse dans Safari.</small>
+</section>
+<section id="load" hidden>
+<p>Sélectionne ton fichier <strong>Regards.html</strong> dans Fichiers. Il sera lu sur cet appareil, sans envoi au serveur.</p>
+<input hidden id="source" type="file">
+<button id="pick" type="button">Choisir Regards.html</button>
+<p id="picked"></p>
+<form id="init" hidden autocomplete="off">
+<label><input type="checkbox" id="keep" checked>Conserver une copie chiffrée</label>
+<div id="signup">
+<small>Pour retrouver tes projets et tes notes à la prochaine ouverture, choisis un mot de passe réservé à Regards. Garde-le en lieu sûr.</small>
+<input type="password" id="first" autocomplete="new-password" placeholder="Mot de passe · 12 caractères min." aria-label="Nouveau mot de passe">
+<input type="password" id="again" autocomplete="new-password" placeholder="Confirmer le mot de passe" aria-label="Confirmer le mot de passe">
+</div>
+<p id="temporary" hidden>Session temporaire. Exporte tes notes avant de fermer.</p>
+<button type="submit" id="enter">Chiffrer et ouvrir</button>
+</form>
+<details><summary>Conserver mes notes</summary>Dans Regards, utilise Mes repères puis Sauvegarde et import. Les notes de Scriptable nécessitent un import JSON. Garde une copie hors de l’app avant d’effacer les données du navigateur.</details>
+</section>
+<form id="unlock" hidden autocomplete="off">
+<p>Ta copie est chiffrée sur cet appareil.</p>
+<input type="password" id="password" autocomplete="current-password" aria-label="Mot de passe de Regards" placeholder="Mot de passe de Regards" required>
+<button type="submit">Ouvrir Regards</button>
+<details><summary>Mot de passe oublié ?</summary>Le lecteur ne peut pas retrouver ton mot de passe. Tu peux rouvrir le fichier original en session temporaire et importer ta dernière sauvegarde JSON. La copie chiffrée reste intacte.<p><button id="once" type="button">Ouvrir une copie temporaire</button></p></details>
+</form>
+<p role="alert" id="error"></p>
+<p id="state" role="status">Préparation du lecteur…</p>
+<noscript>Active JavaScript dans Safari pour ouvrir Regards.</noscript>
+</main><script src="./ouvrir.js"></script></body></html>
