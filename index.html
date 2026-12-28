@@ -24,6 +24,7 @@ summary{cursor:pointer;min-height:44px;padding:12px 0;font-weight:600}label{min-
 input[type=password]{width:100%;margin:8px 0;padding:13px;font:inherit;font-size:max(16px,1rem);background:white;border:1px solid #799a90;border-radius:12px}
 #signup{margin-bottom:8px}#picked{font-weight:620;color:#0b5b4b}button[type=submit]{margin-top:8px}[hidden]{display:none!important}
 #pick.change{background:none;color:#0b5b4b;text-decoration:underline;text-align:left;padding:0;min-height:44px;font-size:.95rem}#picked:empty{display:none}#error:not(:empty){border-radius:12px;padding:12px;background:#fff0d6}
+#restorePanel,#previous{margin:12px 0}#previous button{margin:3px 0;background:#f1f3eb;color:#14483f}#restoreFile{max-width:100%;font-size:1rem}#rescueMsg{color:#184440;font-weight:600}#testRestore,#previous button{margin:8px 0;color:#145545;background:#e4efe9}#restorePanel label{min-height:20px;margin-top:12px}#restorePanel summary{color:#105947}
 </style></head>
 <body><main>
 <header><img alt="" src="./icon-180.png">Regards</header>
@@ -57,9 +58,21 @@ input[type=password]{width:100%;margin:8px 0;padding:13px;font:inherit;font-size
 <p>Ta copie est chiffrée sur cet appareil.</p>
 <input type="password" id="password" autocomplete="current-password" aria-label="Mot de passe de Regards" placeholder="Mot de passe de Regards" required>
 <button type="submit">Ouvrir Regards</button>
-<details><summary>Mot de passe oublié ?</summary>Le lecteur ne peut pas retrouver ton mot de passe. Tu peux rouvrir le fichier original en session temporaire et importer ta dernière sauvegarde JSON. La copie chiffrée reste intacte.<p><button id="once" type="button">Ouvrir une copie temporaire</button></p></details>
+<details><summary>Mot de passe oublié ?</summary>Utilise « Restaurer un secours ou un transfert » ci-dessous si tu as un fichier et sa clé, ou prépare-les sur un autre appareil déjà ouvert. Tu peux rouvrir le fichier original en session temporaire et importer ta dernière sauvegarde JSON. La copie chiffrée reste intacte.<p><button id="once" type="button">Ouvrir une copie temporaire</button></p></details>
 </form>
+<details id="restorePanel" hidden><summary>Restaurer un secours ou un transfert</summary>
+<p>Tu peux préparer ces deux éléments dans les réglages d’un appareil déjà ouvert. Tu n’as pas besoin de l’ancien mot de passe.</p>
+<form id="rescueForm" autocomplete="off">
+<label for="restoreFile">Fichier Regards-secours…json</label><input id="restoreFile" type="file" required>
+<label for="restoreKey">Clé de secours · 10 groupes</label>
+<input id="restoreKey" type="password" spellcheck="false" autocapitalize="off" autocomplete="off" required>
+<button type="button" id="testRestore">Vérifier seulement</button><p id="rescueMsg" role="status"></p><label for="rFirst">Nouveau mot de passe de cet appareil</label>
+<input type="password" id="rFirst" autocomplete="new-password" placeholder="12 caractères minimum" required>
+<input type="password" id="rAgain" autocomplete="new-password" placeholder="Une seconde fois" aria-label="Confirmer le nouveau mot de passe" required>
+<button id="restoreGo">Vérifier et restaurer</button></form>
+</details><div id="previous"></div>
+
 <p role="alert" id="error"></p>
 <p id="state" role="status">Préparation du lecteur…</p>
-<small>Lecteur 2 · Nouveautés</small><noscript>Active JavaScript dans Safari pour ouvrir Regards.</noscript>
-</main><script src="./ouvrir.js" integrity="sha256-ohnk3FhzCTXDq4r25cC4GnEuHXiYN5uOuIz84Ik3PJA="></script></body></html>
+<small>Lecteur 3 · Secours et synchronisation</small><noscript>Active JavaScript dans Safari pour ouvrir Regards.</noscript>
+</main><script src="./ouvrir.js" integrity="sha256-KBu/un8WAxHA08J6oV8BdZUhukYtVLUF8rjoPTF3ME0="></script></body></html>

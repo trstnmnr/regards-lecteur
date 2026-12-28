@@ -1,6 +1,6 @@
 'use strict';
 (()=>{
- const $=s=>document.querySelector(s),root='regards-reader-encrypted-01', te=new TextEncoder(),td=new TextDecoder();
+ const $=s=>document.querySelector(s),baseKey='regards-reader-encrypted-01', te=new TextEncoder(),td=new TextDecoder();
  const approved='21774ba97c22dda7986ce7fc62efddc1785dd78689777da7cd8ea94a8e1496da';
  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const installed=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
@@ -25,7 +25,112 @@
   const sum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),n=>n.toString(16).padStart(2,'0')).join('');
   if(sum!==approved)throw Error('version')
  }
+// Une seule écriture bascule la copie active, après contrôle des nouvelles données.
+ const slots=baseKey+'.slots', choiceKey='regards-memoire-1';
+ const hex=a=>Array.from(a,x=>x.toString(16).padStart(2,'0')).join('');
+ const encodeJSON=v=>te.encode(JSON.stringify(v));
+ const parseJSON=v=>JSON.parse(td.decode(v));
+ const insist=(x,msg)=>{if(!x)throw Error(msg||'Copie non reconnue.')};
+ const stamp=()=>new Date().toISOString();
+ const moment=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ let pointer=null, roots=[baseKey], root=baseKey;
+ const parts=['','.notes','.feed'];
+ function unchanged(){
+   return localStorage.getItem(slots)===pointer&&localStorage.getItem(root)===existing
+ }
+ function forgetSlot(k){for(const suf of parts)localStorage.removeItem(k+suf)}
+ function updateRoots(rs){
+   insist(pointer===localStorage.getItem(slots),'Une autre fenêtre a changé la copie. Rouvre Regards.');
+   const v=JSON.stringify(rs);localStorage.setItem(slots,v);pointer=v;roots=rs
+ }
+ function pwValid(p,q){
+   insist(p.length>=12&&p.trim()===p,'Choisis 12 caractères ou plus, sans espace au début ni à la fin.');
+   insist(p===q,'Les mots de passe diffèrent.')
+ }
+ async function switchTo(buf,obj,account,pass,keepOld,same){
+   await check(buf);
+   const id=baseKey+'-'+hex(rand(12)),salt=rand(16),k=await derive(pass,salt);
+   const encrypted=[JSON.stringify([b64(salt),await seal(k,'document',buf)]),JSON.stringify(await seal(k,'choices',encodeJSON(obj))),account?JSON.stringify(await seal(k,'feed.local.v1',encodeJSON(account))):null];
+   const safe=()=>{insist(unchanged()&&same(),'Une autre fenêtre a modifié la copie. Rouvre Regards.')};
+   safe();
+   try{
+     encrypted.forEach((v,i)=>{if(v!==null)localStorage.setItem(id+parts[i],v)});
+     const values=parts.map(s=>localStorage.getItem(id+s));
+     const [t,doc]=JSON.parse(values[0]),probe=await derive(pass,bin(t));
+     await check(await read(probe,'document',doc));
+     for(const i of [1,2])if(encrypted[i]!==null){
+       const test=await read(probe,i===1?'choices':'feed.local.v1',JSON.parse(values[i]));
+       insist(td.decode(test)===JSON.stringify(i===1?obj:account))
+     }
+     safe();
+     const rs=roots.filter(x=>x!==root&&localStorage.getItem(x));
+     updateRoots([id,...(keepOld&&existing?[root]:[]),...rs])
+   }catch(e){forgetSlot(id);throw e}
+   if(!keepOld&&existing)forgetSlot(root);
+   location.reload()
+ }
+ function localData(data){
+   insist(data&&data.v===3&&data.values&&typeof data.values==='object'&&!Array.isArray(data.values));
+   const obj=data.values;
+   for(const name of [choiceKey,choiceKey+'-avant']){
+     if(obj[name]!==undefined){
+       const p=JSON.parse(obj[name]);
+       insist(p.version===2&&Array.isArray(p.pinned)&&p.pinned.length<=3&&p.marks&&p.ratings&&p.mix)
+     }
+   }
+   const a=data.account;
+   if(a){
+     insist(a.v===1&&typeof a.pub==='string'&&typeof a.secret==='string'&&a.pub.length===564&&typeof a.token==='string'&&Number.isSafeInteger(a.rev)&&Array.isArray(a.feed)&&a.feed.length<=30);
+     insist(!a.rev||(/^github_pat_[A-Za-z0-9_]{40,200}$/.test(a.token)&&Number.isSafeInteger(a.repo)));
+     // Le retour en ligne reste volontaire. Le cache des nouvelles sera relu.
+     a.feed=[];a.checked=0;a.seen='';a.local=true;a.write=false
+   }
+   if(a&&obj.sync3?.base&&obj.sync3?.space)obj.sync3.on=false;else delete obj.sync3;
+   return data
+ }
+ function initRescue(){
+   $('#restorePanel').hidden=false;
+   const restore=async (e,test=false)=>{
+     e.preventDefault();issue('');
+     const msg=$('#rescueMsg'),f=$('#restoreFile').files[0],pass=$('#rFirst').value,code=$('#restoreKey').value.replace(/[\s-]/g,'').toLowerCase();
+     const save=$('#restoreGo'),testBtn=$('#testRestore');save.disabled=testBtn.disabled=true;msg.textContent='Contrôle en cours…';
+     try{
+       if(!test)pwValid(pass,$('#rAgain').value);
+       insist(f&&f.size<4700000&&/^[0-9a-f]{40}$/.test(code),'Choisis un secours Regards et sa clé de 10 groupes.');
+       const oldNotes=localStorage.getItem(root+'.notes'),oldAccount=localStorage.getItem(root+'.feed');
+       let b,d;
+       try{
+         const a=JSON.parse(await f.text());
+         insist(a.format==='Regards-3'&&bin(a.salt).length===16);
+         const k=await derive(code,bin(a.salt));
+         d=localData(parseJSON(await read(k,'recovery.v3',a.box)));
+         b=bin(d.document);await check(b)
+       }catch{throw Error('Clé ou fichier de secours incorrect. Ta copie actuelle reste intacte.')}
+       if(test){
+          msg.textContent='Secours du '+moment(d.time)+' vérifié. '+(d.account?'Jumelage inclus.':'Sans jumelage.')+' Aucune donnée modifiée.';
+          $('#restoreKey').value='';return
+       }
+       if(!confirm('Restaurer la sauvegarde du '+moment(d.time)+' avec un nouveau mot de passe ? '+(existing?'Ta copie précédente restera disponible avec son ancien mot de passe. ':'')+'La synchronisation sera en pause.')){msg.textContent='Restauration annulée.';return}
+       await switchTo(b,d.values,d.account,pass,true,()=>oldNotes===localStorage.getItem(root+'.notes')&&oldAccount===localStorage.getItem(root+'.feed'))
+     }catch(e){msg.textContent=e.name==='Error'?e.message:'Restauration impossible. Vérifie l’espace libre.'}
+     finally{save.disabled=testBtn.disabled=false}
+   };
+   $('#rescueForm').onsubmit=e=>restore(e);
+   $('#testRestore').onclick=e=>restore(e,true);
+   const list=$('#previous');
+   roots.slice(1).forEach((id,i)=>{
+     if(!localStorage.getItem(id))return;
+     const el=document.createElement('button');el.type='button';el.textContent='Revenir à la copie précédente'+(i?' ('+(i+1)+')':'');
+     el.onclick=()=>{if(confirm('Ouvrir cette copie avec son ancien mot de passe ? La copie actuelle sera conservée.')){
+       try{updateRoots([id,...roots.filter(x=>x!==id)]);location.reload()}catch{issue('Rouvre cette page.')}
+     }};
+     list.append(el)
+   })
+ }
+
+
  function mount(bytes,key,values){
+  let afterEdit=()=>{};
   const html=td.decode(bytes),doc=new DOMParser().parseFromString(html,'text/html');
   const app=doc.querySelector('script:not([type])').textContent.replace(/\blocalStorage\b/g,'window.regardsStorage')
     .replace('Enregistré dans ce navigateur.','Enregistrement en cours…')
@@ -45,12 +150,13 @@
    getItem(k){if(!key)throw Error('session');return values[k]??null},
    setItem(k,v){
     if(!key)throw Error('session');
+    if(k===choiceKey)afterEdit(values[k],v);
     values[k]=v;
     const i=++version;
     pending=pending.then(async()=>{
      if(i!==version)return;
      const data=await seal(key,'choices',te.encode(JSON.stringify(values)));
-     if(localStorage.getItem(root)!==existing||localStorage.getItem(root+'.notes')!==notes)throw Error('conflit');
+     if(!unchanged()||localStorage.getItem(root+'.notes')!==notes)throw Error('conflit');
      const saved=JSON.stringify(data);localStorage.setItem(root+'.notes',saved);notes=saved;
      unsafe=false;$('#saveFail')?.remove();
      if(i===version&&$('#saved'))$('#saved').textContent='Choix chiffrés sur cet appareil.'
@@ -58,6 +164,7 @@
    }
   };
   document.querySelector('style').textContent=css+"#newsEntry{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 18px;border:1px solid #d5e0dc;border-radius:16px;padding:12px 16px;min-height:50px;background:#fff;color:#135944}\n#newsEntry.new{background:#e5f3ed;border-color:#98c9b3}\n#newsEntry span{flex:1;line-height:1.28;font-size:.95rem;color:#364f49}\n#newsEntry b{font-size:1.6rem;line-height:1}\n#newsEntry:hover,#newsPanel button:hover{border-color:#096351}\nhtml.newsOpen{overflow:hidden}\n#newsPanel{color:#172e30;position:fixed;z-index:110;inset:0;margin:auto;max-height:88vh;overscroll-behavior:contain;overflow-y:auto;max-width:100%;width:35rem;background:#fffefa;padding:0;border:0;border-radius:24px;box-shadow:0 12px 70px #112c2738;line-height:1.5}\n#newsPanel::backdrop{background:#162e2c70}\n#newsPanel .feedTop,#newsPanel .feedHead{display:flex;align-items:center;justify-content:space-between;gap:12px}\n#newsPanel .feedTop{position:sticky;top:0;z-index:1;background:#fffefa;border-bottom:1px solid #d5e0dc;padding:10px 24px}\n#newsPanel .feedTop h2{font:normal 1.8rem Georgia,serif;letter-spacing:-.04em}\n#newsPanel .feedInner{padding:10px 24px 30px}\n#newsPanel h3{margin:18px 0 10px}\n#newsPanel p{margin:10px 0 14px}\n#newsPanel button{display:block;color:#115d4e;background:white;border-radius:12px;border:1px solid #c1d3cb;min-height:46px;padding:10px 14px;font-weight:625;margin:8px 0;width:100%;text-align:center;line-height:1.3}\n#newsPanel button.primaryFeed{background:#096351;color:white;border-color:#096351}\n#newsPanel button.dangerFeed{color:#8f2f25;border-color:#e1c0b9}\n#newsPanel button.textFeed,#newsPanel button.smallFeed{width:auto;border:none;background:transparent;margin:0;padding:7px 0;text-align:left;text-decoration:underline;text-underline-offset:3px}\n#newsPanel button.smallFeed{display:inline-block;padding:8px 14px;border:1px solid #c1d3cb;text-decoration:none}\n#newsPanel button:disabled{opacity:.6}\n#newsPanel details{border-top:1px solid #dce2db;margin-top:12px}\n#newsPanel .feedState:not(:empty),#newsPanel .emptyFeed{background:#e3f2eb;padding:12px 15px;border-radius:13px;font-size:.94rem;margin:10px 0}\n#newsPanel .feedState.bad{background:#fff0d6;color:#78351b}\n#newsPanel label{display:block;margin:10px 0;font-weight:600}\n#newsPanel input:not([type=checkbox]),#newsPanel textarea{padding:10px;margin:6px 0;display:block;width:100%;font-size:max(16px,1rem);background:#fff;border:1px solid #839c94;border-radius:10px}\n#newsPanel .optFeed{display:flex;gap:12px;min-height:44px;align-items:center}\n#newsPanel input[type=checkbox]{width:22px;height:22px;flex-shrink:0;accent-color:#096351}\n#newsPanel article{padding:16px;border:1px solid #c6d9d2;background:white;border-radius:16px;margin:8px 0 15px}\n#newsPanel article strong{font:normal 1.4rem/1.2 Georgia,serif;color:#164e45}\n#newsPanel .hintFeed{padding-left:12px;border-left:3px solid #aa792e}\n#newsPanel .linksFeed{display:flex;gap:0 20px;align-items:center;flex-wrap:wrap}\n#newsPanel a{display:inline-flex;align-items:center;font-weight:600}\n@media(max-width:620px),(max-height:460px){\n #newsPanel{width:100%;max-height:100%;height:100%;border-radius:0}\n #newsPanel .feedTop{padding:calc(6px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 6px calc(16px + env(safe-area-inset-left))}\n #newsPanel .feedInner{padding:10px calc(16px + env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}\n #newsEntry{gap:9px;padding:10px 11px;font-size:.94rem}\n #newsEntry span{font-size:.87rem}\n}\n#newsPanel summary{list-style:none;padding-inline-start:0}\n#newsPanel summary::-webkit-details-marker{display:none}\n#newsPanel summary::before{content:'＋';color:#13604f;padding-right:6px}\n#newsPanel details[open]>summary::before{content:'−'}\n#newsPanel label input{max-width:100%}\n#newsPanel .linksFeed a{line-height:1.35}\n@media(max-height:540px){#newsPanel .feedInner{padding-top:2px}#newsPanel h3{margin:8px 0}#newsPanel .feedState{margin:6px 0;padding:7px 10px}#newsPanel article{padding:12px}}\n";
+  document.querySelector("style").textContent+="#openVault{display:flex;width:100%;margin:-8px 0 18px;gap:8px;align-items:center;justify-content:space-between;background:#f1f3eb;border:1px solid #d5e0dc;border-radius:14px;min-height:48px;color:#0b5746;padding:10px 15px;text-align:left;font-size:.95rem}#openVault small{text-align:right;font-size:.84rem;max-width:60%;line-height:1.3}\n#openVault.alert small{color:#8f2f25}#newsPanel .panelBlock{margin:8px 0 18px;background:#eff4ed;padding:12px 14px;border-radius:14px}\n#newsPanel h3{line-height:1.28}#newsPanel .panelBlock p{margin:3px 0 9px}\n#newsPanel .panelBlock h3{margin:0 0 6px}\n#newsPanel .fine{font-size:.92rem;color:#425657}\n#newsPanel .feedInner{overflow-wrap:anywhere}\n#newsPanel .candidate{white-space:pre-wrap;max-height:30vh;overflow:auto;background:#fff;padding:8px 10px;border:1px solid #d6dfdb;border-radius:9px}\n#newsPanel .optFeed{padding:5px 0}\n#newsPanel input[type=checkbox]{width:22px;flex-shrink:0}\n#newsPanel #rescueCode{line-height:1.5;font:600 1.1rem/1.5 ui-monospace,monospace;text-align:left;overflow-wrap:normal;word-spacing:.35rem;background:#fff;border-radius:8px;padding:12px;user-select:all;-webkit-user-select:all}\n#newsPanel #headingFeed{font-size:clamp(1.3rem,6vw,1.7rem)}\n#newsPanel .feedState:empty{display:none}\n#newsPanel .feedTop{position:sticky;top:0}\n#newsPanel .syncStatus{color:#145142;margin:6px 0;font-weight:600}\n#newsPanel .choiceTitle{font-size:1.07rem;font-weight:700}\n#newsPanel .bad{color:#8c271c}#newsPanel .feedInner summary{cursor:pointer;min-height:46px;padding:10px 0}\n#newsPanel .feedInner summary button{margin:0}\n#newsPanel input[type=password]{font-family:system-ui,sans-serif}\n#newsPanel .choiceBtns{display:flex;flex-wrap:wrap;gap:5px}\n#newsPanel .choiceBtns button{flex:1;margin:2px 0}\n";
   document.body.replaceChildren(...Array.from(doc.body.childNodes).filter(n=>n.nodeName!=='SCRIPT'||n.id==='dataset'));
   const child=document.createElement('script');child.textContent=app;document.body.appendChild(child);
   function insertLock(){
@@ -67,7 +174,7 @@
    footer.append(b)
   }
   new MutationObserver(insertLock).observe($('#main'),{childList:true});
-  insertLock();startNews(key,async()=>{await pending;return !unsafe});window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));
+  insertLock();startNews(key,async()=>{await pending;return !unsafe},bytes,values,f=>afterEdit=f);window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));
  }
  async function choose(e){
   const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -89,12 +196,12 @@
   if(!file)return;
   if(!$('#keep').checked||transient)return mount(file,null,{});
   const pass=$('#first').value;
-  if(pass.length<12)return issue('Choisis au moins 12 caractères.');
+  if(pass.length<12||pass.trim()!==pass)return issue('Choisis au moins 12 caractères, sans espace au début ni à la fin.');
   if(pass!==$('#again').value)return issue('Les deux mots de passe diffèrent.');
   $('#enter').disabled=true;$('#enter').textContent='Chiffrement local…';
   try{
    const salt=rand(16),key=await derive(pass,salt),box=await seal(key,'document',file);
-   if(localStorage.getItem(root)!==null||localStorage.getItem(root+'.notes')!==null)throw Error();
+   if(!unchanged()||existing!==null||localStorage.getItem(root+'.notes')!==null||localStorage.getItem(root+'.feed')!==null)throw Error();
    existing=JSON.stringify([b64(salt),box]);localStorage.setItem(root,existing);
    mount(file,key,{});
   }catch{if($('#enter')){$('#enter').disabled=false;toggle();issue('Impossible de conserver une nouvelle copie. Rouvre le lecteur ou choisis la session temporaire.')}}
@@ -112,7 +219,7 @@
  }
 
 // Flux privé. Le document, les choix et la clé privée ne sont jamais envoyés.
-function startNews(key, flush){
+function startNews(key, flush,bytes,values,onEdit){
  const storeKey=root+'.feed', main=$('#main'), addr=new URL(location.href);
  const owner=addr.hostname.split('.')[0];
  const api='https://api.github.com/repos/'+owner+'/regards-sync';
@@ -143,8 +250,13 @@ function startNews(key, flush){
    req(b64(new Uint8Array(await subtle.decrypt({name:'RSA-OAEP'},await privateKey(p),enc)))===b64(r));
  }
  async function save(p){
+   if(!p){
+     clearTimeout(timer);
+     if(sync())await saveSync(null);
+     cases=null;remoteHistory=[];syncError=''
+   }
    const value=p?JSON.stringify(await seal(key,'feed.local.v1',json(p))):null;
-   if(localStorage.getItem(root)!==existing||current!==localStorage.getItem(storeKey)){conflict=true;fail('Une autre fenêtre a changé la copie. Rouvre Regards.')}
+   if(!unchanged()||current!==localStorage.getItem(storeKey)){conflict=true;fail('Une autre fenêtre a changé la copie. Rouvre Regards.')}
    if(p)localStorage.setItem(storeKey,value);else localStorage.removeItem(storeKey);
    current=value;pack=p
  }
@@ -152,7 +264,7 @@ function startNews(key, flush){
    if(typeof s!=='string'||s.length>330)return false;
    return /^https:\/\/chatgpt\.com\/library\?file_id=libfile[_-][A-Za-z0-9_-]+&account_id=personal$/.test(s)||new RegExp('^https://github[.]com/'+owner+'/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*/commit/[a-f0-9]{40}$').test(s)
  }
- function validate(x,day){
+ function validateFeed(x,day){
    const s=(t,n)=>typeof t==='string'&&t.trim()&&t.length<=n&&!/[\x00-\x1f\u202a-\u202e\u2066-\u2069<>]/.test(t);
    req(x&&x.v===1&&x.day===day&&Array.isArray(x.news)&&x.news.length>0&&x.news.length<=3);
    for(const n of x.news){
@@ -175,7 +287,7 @@ function startNews(key, flush){
       req(raw.byteLength===32);
       const batchKey=await subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
       const bytes=await subtle.decrypt({name:'AES-GCM',iv:bin(b.iv),additionalData:te.encode('regards-1|'+b.day)},batchKey,bin(b.ct));
-      out.push(validate(decode(bytes),b.day))
+      out.push(validateFeed(decode(bytes),b.day))
    }
    return out.sort((a,b)=>b.day.localeCompare(a.day))
  }
@@ -189,7 +301,7 @@ function startNews(key, flush){
     if(res.status===404&&empty)return null;
     req(res.ok,({401:'Jeton expiré ou incorrect. Renouvelle le jeton.',403:'Accès refusé ou limite GitHub atteinte. Vérifie le jeton.',404:'Dépôt privé inaccessible. Vérifie le dépôt et le jeton.',409:'Le flux a changé. Actualise avant de réessayer.',422:'GitHub a refusé la modification. Actualise et vérifie les droits.'})[res.status]||'GitHub indisponible. Réessaie plus tard.');
     if(body)return true;
-    const raw=await res.text();req(raw.length<980000);return JSON.parse(raw)
+    const raw=await res.text();req(raw.length<(path.startsWith('/contents/reperes.json')?1450000:980000));return JSON.parse(raw)
    }finally{clearTimeout(timer)}
  }
  async function verifyRepo(p){
@@ -225,6 +337,7 @@ function startNews(key, flush){
      r.doc=next
    }
    await save({...p,rev:r.doc.rev,state:r.doc.state,feed:r.feed,checked:Date.now()});
+   if(r.doc.state==='live')schedule(450);
    resetStatus(r.doc.state==='paused'?'Collecte en pause pour tous.':'À jour sur cet appareil.');
  }
  
@@ -242,6 +355,12 @@ function startNews(key, flush){
     let b=$('#newsEntry');
     if(!b){b=document.createElement('button');b.id='newsEntry';b.dataset.feed='show';anchor.after(b)}
     b.innerHTML='<strong>Nouveautés</strong><span>'+esc(summary())+'</span><b aria-hidden="true">›</b>';
+    if(key){
+      let v=$('#openVault');
+      if(!v){v=document.createElement('button');v.id='openVault';v.dataset.feed='manage';b.after(v)}
+      v.innerHTML='<strong>Réglages</strong><small>'+esc(syncLabel())+'</small>';
+      v.classList.toggle('alert',!!syncError||!!cases)
+    }
     b.classList.toggle('new',!!(pack?.feed?.length&&pack.feed[0].day>pack.seen&&!pack.local));
  }
  function feedHtml(){
@@ -252,32 +371,385 @@ function startNews(key, flush){
    }).join('')+'</section>').join('')
  }
  function tokenBox(){
-   return '<h3>Accès à GitHub</h3><p>'+a(tokenURL,'Créer un jeton à permissions fines')+'</p><p>Choisis <b>Only select repositories</b>, uniquement <b>regards-sync</b>. Pour <b>Contents</b>, choisis <b>Read-only</b>. Ne donne aucun autre droit que les métadonnées obligatoires.</p><details><summary>Commander la pause depuis Regards</summary><p>Facultatif. Pour agir sur les deux appareils, choisis <b>Read and write</b> pour Contents du seul dépôt privé. Un tel jeton peut modifier tous les fichiers de ce dépôt. Regards écrit uniquement le réglage du flux. En lecture seule, demande la pause à ChatGPT.</p></details><label>Jeton GitHub réservé à ce dépôt<input type="password" id="feedToken" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="github_pat_…"></label><label class="optFeed"><input id="feedWrite" type="checkbox">Autoriser les commandes globales en écriture</label><p class="fine">Le jeton est chiffré sur cet appareil. Quand il expire, utilise « Renouveler le jeton ». Il est envoyé exclusivement à l’API GitHub. Ne le colle jamais dans une conversation.</p>'+say('link','Vérifier et connecter','primaryFeed')
+   return '<h3>Accès à GitHub</h3><p>'+a(tokenURL,'Créer un jeton à permissions fines')+'</p><p>Choisis <b>Only select repositories</b>, uniquement <b>regards-sync</b>. Pour <b>Contents</b>, choisis <b>Read-only</b>. Ce niveau suffit pour recevoir les nouveautés. Pour partager tes repères, sélectionne plutôt Read and write pour Contents. Garde uniquement les métadonnées obligatoires en plus.</p><details><summary>Commander la pause depuis Regards</summary><p>Facultatif. Pour agir sur les deux appareils, choisis <b>Read and write</b> pour Contents du seul dépôt privé. Un tel jeton peut modifier tous les fichiers de ce dépôt. Regards écrit uniquement le réglage du flux. En lecture seule, demande la pause de la collecte à ChatGPT.</p></details><label>Jeton GitHub réservé à ce dépôt<input type="password" id="feedToken" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="github_pat_…"></label><label class="optFeed"><input id="feedWrite" type="checkbox">Autoriser les commandes globales en écriture</label><p class="fine">Le jeton est chiffré sur cet appareil. Quand il expire, utilise « Renouveler le jeton ». Il est envoyé exclusivement à l’API GitHub. Ne le colle jamais dans une conversation.</p>'+say('link','Vérifier et connecter','primaryFeed')
  }
- const eraseLocal=()=>'<details><summary>Effacer la copie locale de Regards</summary><p>Supprime de ce navigateur la galerie chiffrée, les notes, les épingles et l’association. Exporte tes choix avant cette opération. Le fichier original et les autres appareils restent intacts.</p>'+say('wipe','Effacer toute la copie locale','dangerFeed')+'</details>';
+ const eraseLocal=()=>'<details><summary>Effacer la copie locale de Regards</summary><p>Supprime de ce navigateur toutes les copies de la galerie, les notes, les épingles et l’association. Exporte tes choix avant cette opération. Le fichier original et les autres appareils restent intacts.</p>'+say('wipe','Effacer mes copies sur cet appareil','dangerFeed')+'</details>';
  function cleanup(){
-   return '<h3>Terminer la suppression</h3><p>Dans les tâches planifiées de ChatGPT, supprime « Regards · Nouveautés ». Les comptes rendus passés restent dans la conversation.</p><p>'+a('https://github.com/settings/personal-access-tokens','Révoquer le jeton dédié')+'</p><p>Git conserve les anciennes versions chiffrées. Pour retirer cet historique, supprime uniquement le dépôt privé <b>regards-sync</b> dans ses '+a(repository+'/settings','réglages GitHub')+'. Des délais de rétention peuvent s’appliquer.</p><p>Sur chaque appareil, utilise « Dissocier » si l’accès est encore présent. Supprime les fichiers de jumelage, y compris les copies dans la corbeille. Les téléchargements et sauvegardes sont indépendants.</p>'+eraseLocal()
+   return '<h3>Terminer la suppression</h3><p>Dans les tâches planifiées de ChatGPT, supprime « Regards · Nouveautés ». Les comptes rendus passés restent dans la conversation.</p><p>'+a('https://github.com/settings/personal-access-tokens','Révoquer le jeton dédié')+'</p><p>Git conserve les anciennes versions chiffrées. Pour retirer cet historique, supprime uniquement le dépôt privé <b>regards-sync</b> dans ses '+a(repository+'/settings','réglages GitHub')+'. Des délais de rétention peuvent s’appliquer.</p><p>Sur chaque appareil, utilise « Dissocier » si l’accès est encore présent. Supprime aussi les fichiers de jumelage, les secours et leurs clés, y compris les copies dans la corbeille. Les téléchargements et sauvegardes sont indépendants.</p>'+eraseLocal()
  }
  function setup(){
    if(!key)return '<h3>Ouvre une copie chiffrée</h3><p>Les nouveautés demandent une copie protégée. Exporte tes choix temporaires avant de rouvrir le lecteur.</p>';
-   if(!pack)return '<h3>Un même fil sur tes appareils</h3><p>Retrouve les dernières productions et décisions repérées. Tes notes et épingles restent sur chaque appareil.</p>'+say('new','Configurer le premier appareil','primaryFeed')+say('receive','Associer le second appareil')+'<details><summary>Comment cela fonctionne</summary><p>Tes appareils déchiffrent les nouveautés transmises par ChatGPT via un dépôt GitHub privé. Le contenu envoyé est chiffré, les dates de transmission restent visibles par GitHub. Aucune connexion au dépôt avant ton accord.</p></details>'+say('cleanup','Arrêt et suppression','textFeed')+eraseLocal();
+   if(!pack)return '<h3>Un même fil sur tes appareils</h3><p>Retrouve les dernières productions et décisions repérées. Le partage de tes repères reste facultatif.</p>'+say('new','Configurer le premier appareil','primaryFeed')+say('receive','Associer le second appareil')+'<details><summary>Comment cela fonctionne</summary><p>Tes appareils déchiffrent les nouveautés transmises par ChatGPT via un dépôt GitHub privé. Le contenu envoyé est chiffré, les dates de transmission restent visibles par GitHub. Aucune connexion au dépôt avant ton accord.</p></details>'+say('cleanup','Arrêt et suppression','textFeed')+eraseLocal();
    if(!pack.rev)return '<h3>1 · Autoriser le destinataire</h3><p>Envoie uniquement cette demande à ChatGPT dans la conversation Regards. Elle contient une clé publique qui permet de chiffrer les nouveautés pour tes appareils.</p><textarea id="publicRequest" aria-label="Demande d’association sans secret" readonly rows="3" spellcheck="false">Activer mon flux Regards avec cette clé publique RSA-OAEP SHA-256 '+esc(pack.pub)+'</textarea>'+say('copy','Copier la demande','primaryFeed')+'<p class="fine">Après confirmation de ChatGPT, passe à la connexion. Si tu as déjà associé un autre appareil, utilise son fichier de jumelage à la place.</p>'+say('token','2 · Connecter ce lecteur')+say('forget','Annuler cette association','dangerFeed');
    const pause=pack.state==='paused';
-   return '<h3>Cet appareil</h3><p>'+ (pack.local?'Aucune vérification automatique.':'À l’ouverture et au retour dans Regards, les nouveautés sont vérifiées si le réseau est disponible.')+'</p>'+say('local',pack.local?'Reprendre ici':'Suspendre sur cet appareil')+say('send','Associer un autre appareil')+say('token','Renouveler le jeton','textFeed')+'<h3>Tous les appareils</h3><p>Les commandes globales agissent sur les prochaines collectes et se propagent à la prochaine connexion. Une tâche déjà lancée peut finir.</p>'+(pack.write?say(pause?'resume':'pause',pause?'Reprendre la collecte':'Suspendre la collecte partout','primaryFeed'):'<p>Lecture seule. Dis à ChatGPT « Mets Regards en pause » ou « Reprends Regards » pour gérer la tâche.</p>')+'<p class="fine">La tâche ChatGPT reste programmée en cas de pause du flux. Elle vérifie son état. Pour arrêter aussi ces vérifications, suspends la tâche dans ChatGPT.</p><details><summary>Déconnexion et suppression</summary><p>Dissocier efface ici les nouveautés, les clés du flux et le jeton. Tes notes sont conservées. Pense au jumelage avant de retirer ton dernier appareil.</p>'+say('forget','Dissocier cet appareil','dangerFeed')+(pack.write?'<p>Vider arrête les futures collectes et retire les nouveautés du flux courant. Les anciennes versions chiffrées restent dans Git et les appareils hors ligne gardent leur copie.</p>'+say('erase','Vider le flux et arrêter partout','dangerFeed'):'')+say('cleanup','Guide de suppression complète','textFeed')+'</details>'+eraseLocal()
+   return '<h3>Cet appareil</h3><p>'+ (pack.local?'Aucune vérification automatique.':'À l’ouverture et au retour dans Regards, les nouveautés sont vérifiées si le réseau est disponible.')+'</p>'+say('local',pack.local?'Reprendre ici':'Suspendre sur cet appareil')+say('send','Associer un autre appareil')+say('token','Renouveler le jeton','textFeed')+'<h3>Tous les appareils</h3><p>Les commandes globales agissent sur les prochaines collectes et se propagent à la prochaine connexion. Une tâche déjà lancée peut finir.</p>'+(pack.write?say(pause?'resume':'pause',pause?'Tout reprendre':'Tout suspendre partout','primaryFeed'):'<p>Pour tout suspendre depuis Regards, active les commandes globales. En lecture seule, demande à ChatGPT de suspendre la collecte.</p>')+say('control',pack.write?'Masquer les commandes globales':'Autoriser les commandes globales en écriture','textFeed')+'<p class="fine">Cette commande nécessite le droit Contents en écriture. La pause globale suspend aussi le partage des repères. La tâche ChatGPT reste programmée en cas de pause du flux. Elle vérifie son état. Pour arrêter aussi ces vérifications, suspends la tâche dans ChatGPT.</p><details><summary>Déconnexion et suppression</summary><p>Dissocier retire de la copie active les nouveautés, les clés du flux et le jeton. Les copies antérieures et les secours sont indépendants. Tes notes sont conservées. Pense au jumelage avant de retirer ton dernier appareil.</p>'+say('forget','Dissocier cet appareil','dangerFeed')+(pack.write?'<p>Vider arrête les futures collectes et retire les nouveautés du flux courant. Vide d’abord les repères distants si tu les partages. Les anciennes versions chiffrées restent dans Git et les appareils hors ligne gardent leur copie.</p>'+say('erase','Vider le flux et arrêter partout','dangerFeed'):'')+say('cleanup','Guide de suppression complète','textFeed')+'</details>'+eraseLocal()
  }
+let rescue=null;
+ const warnBackup='Le fichier et la clé réunis donnent accès à ta sauvegarde. Garde-les séparément. Ne les envoie ni à ChatGPT ni à GitHub.';
+ function protection(){
+   if(activeTab==='password')return '<h3>Changer mon mot de passe</h3><p>Sur cet appareil uniquement. La galerie, les repères et le jumelage sont conservés. Les fichiers exportés et les autres copies gardent leur ancien mot de passe ou leur clé.</p><label>Nouveau mot de passe<input id="nextPass" type="password" autocomplete="new-password" placeholder="12 caractères minimum"></label><label>Confirme-le<input id="confirmPass" type="password" autocomplete="new-password"></label><p class="fine">Enregistre-le dans ton gestionnaire de mots de passe. Après vérification, Regards se verrouillera.</p>'+say('rekey','Enregistrer et verrouiller','primaryFeed');
+   if(activeTab==='kit'){
+     if(!rescue)return '<h3>Secours et transfert</h3><p>Une copie chiffrée de ta galerie, de tes choix et de leur historique, lisible même si tu perds tes deux appareils.</p>'+(pack?.rev?'<label class="optFeed"><input id="withAccess" type="checkbox">Inclure le jumelage et le jeton GitHub</label><p class="fine">Coche cette case pour retrouver aussi le flux ou ajouter un appareil sans ressaisir le jeton. Les droits du jeton sont transférés avec lui.</p>':'')+'<p>'+warnBackup+'</p>'+say('prepare','Créer ma clé de secours','primaryFeed')+'<p class="fine">Chaque fichier a sa propre clé. Le secours est un instantané. Renouvelle-le après les changements importants.</p>';
+     return '<h3>1. Garde cette clé à part</h3><p>Dans un gestionnaire de mots de passe ou sur papier. Elle ne s’affichera plus après fermeture.</p><div class="panelBlock"><div id="rescueCode">'+rescue.code.match(/.{4}/g).join(' ')+'</div><p class="fine">'+(rescue.access?'Jumelage et jeton inclus.':'Sans accès au dépôt.')+'</p></div><h3>2. Enregistre le fichier</h3><label>Recopie le dernier groupe de la clé<input id="checkCode" maxlength="4" type="text" autocapitalize="off" spellcheck="false" autocomplete="off"></label>'+say('getKit','Télécharger le secours','primaryFeed')+'<p class="fine">Garde le fichier sur un autre support. Pour le tester, utilise « Restaurer un secours ou un transfert » puis « Vérifier seulement » sur l’écran de déverrouillage.</p><p class="fine">Pour un transfert, envoie seulement le fichier par AirDrop et saisis la clé directement sur l’autre appareil. Supprime les copies de transit ensuite.</p>'
+   }
+   return null
+ }
+ async function protectedActions(id){
+   if(id==='rekey'){
+     const p=$('#nextPass').value;
+     pwValid(p,$('#confirmPass').value);
+     req(!broken&&await flush(),'Vérifie tes notes avant de continuer.');
+     const old=notes,oldChoices=values[choiceKey];
+     await switchTo(bytes,values,pack,p,false,()=>!conflict&&values[choiceKey]===oldChoices&&localStorage.getItem(storeKey)===current&&notes===old&&localStorage.getItem(root+'.notes')===old);
+     return
+   }
+   if(id==='prepare'){
+     req(!broken&&await flush()&&unchanged()&&localStorage.getItem(storeKey)===current&&localStorage.getItem(root+'.notes')===notes,'Rouvre la copie la plus récente.');
+     const access=!!(pack?.rev&&$('#withAccess')?.checked),code=hex(rand(20)),salt=rand(16),k=await derive(code,salt);
+     const data={v:3,time:stamp(),document:b64(bytes),values,account:access?{...pack,feed:[],seen:'',local:true,checked:0}:null};
+     const raw=encodeJSON(data),box=await seal(k,'recovery.v3',raw);
+     req(box[1].length<4600000&&td.decode(await read(k,'recovery.v3',box))===td.decode(raw),'Secours volumineux. Exporte tes choix en JSON en lieu sûr.');
+     if(modal&&activeTab==='kit')rescue={code,access,file:{format:'Regards-3',salt:b64(salt),box}};
+     return
+   }
+   if(id==='getKit'){
+     req(rescue&&$('#checkCode').value.toLowerCase()===rescue.code.slice(-4),'Vérifie le dernier groupe de la clé.');
+     downloadFile(rescue.file,'Regards-secours-'+stamp().slice(0,19).replace(/:/g,'-')+'.json');
+     resetStatus('Téléchargement demandé. Vérifie le fichier avant de quitter.');return
+   }
+   if(id==='prune'&&confirm('Effacer les anciennes copies locales de cet appareil ? La copie active reste intacte.')){
+     const old=roots.slice(1);updateRoots([root]);old.forEach(forgetSlot);resetStatus('Anciennes copies locales retirées.')
+   }
+ }
+ function vaultMenu(){
+   return '<div class="panelBlock"><h3>Protéger mes données</h3>'+say('kit','Secours et transfert','primaryFeed')+say('password','Changer mon mot de passe')+say('history','Versions de mes repères')+'</div>'+syncMenu()+
+   (roots.length>1?'<details><summary>Copies antérieures · '+(roots.length-1)+'</summary><p>Depuis l’écran de déverrouillage, tu peux y revenir avec leur mot de passe. Elles peuvent encore contenir les anciens jetons. Vérifie la nouvelle copie avant de les effacer.</p>'+say('prune','Effacer les anciennes copies','dangerFeed')+'</details>':'')
+ }
+
+
+// Fusion à partir de la dernière version réellement partagée, sans dépendre des horloges.
+function mergeChoices(base, local, remote) {
+  const merged = {...local, mix: {...local.mix}, ratings: {...local.ratings}, marks: {}};
+  const conflicts = [];
+  const empty = {note: '', usage: 'Non renseigné', decision: 'Non décidé', updated: ''};
+  const fields = ['note', 'usage', 'decision'];
+  const differs = (a, b) => fields.some(k => a[k] !== b[k]);
+  const ids = new Set([...Object.keys(local.marks), ...Object.keys(remote.marks)]);
+  const lastDate = (a, b) => {
+    const time = s => /^\d{4}-\d\d-\d\dT/.test(s) && Number.isFinite(Date.parse(s)) ? Date.parse(s) : -Infinity;
+    const ta = time(a), tb = time(b);
+    return ta === tb ? (a > b ? a : b) : (ta > tb ? a : b);
+  };
+  for (const id of [...ids].sort()) {
+    const old = base.marks[id], here = local.marks[id], there = remote.marks[id];
+    // Si l’autre côté est inchangé, une suppression explicite l’emporte.
+    if (old && (!here || !there) && !differs(here || there, old)) continue;
+    const b = old || empty, l = here || empty, r = there || empty;
+    const entry = {};
+    let conflicting = false;
+    for (const field of fields) {
+      const left = l[field], right = r[field];
+      entry[field] = left === b[field] ? right : left;
+      if (left !== right && left !== b[field] && right !== b[field]) {
+        conflicts.push({id, field, local: left, remote: right});
+        conflicting = true;
+      }
+    }
+    if (old && (!here || !there) && !conflicting && !differs(entry, empty)) continue;
+    // La date décrit la contribution retenue et ne choisit jamais la valeur.
+    const fromLeft = differs(l, b), fromRight = differs(r, b);
+    entry.updated = conflicting ? l.updated : fromLeft === fromRight ? lastDate(l.updated, r.updated)
+      : fromLeft ? l.updated : r.updated;
+    merged.marks[id] = entry;
+  }
+
+  // Une épingle commune est retirée dès qu’un côté la retire. Les nouvelles se cumulent.
+  const b = base.pinned, l = local.pinned, r = remote.pinned;
+  const same = (x, y) => x.length === y.length && x.every((v, i) => v === y[i]);
+  if (same(l, r) || same(r, b)) merged.pinned = [...l];
+  else if (same(l, b)) merged.pinned = [...r];
+  else {
+    const survives = id => !b.includes(id) || (l.includes(id) && r.includes(id));
+    const a = l.filter(survives), z = r.filter(survives);
+    // Ordre identique quel que soit l’appareil qui effectue la fusion.
+    const pins = [...new Set(JSON.stringify(a) < JSON.stringify(z) ? [...a, ...z] : [...z, ...a])];
+    if (pins.length <= 3) merged.pinned = pins;
+    else {
+      conflicts.push({id: '', field: 'pinned', local: [...l], remote: [...r]});
+      merged.pinned = [...l];
+    }
+  }
+  return {merged, conflicts};
+}
+
+// Repères. La base commune reste locale, séparée des préférences.
+ let cases=null,syncError='',timer=0,sendPending=false,stampTry=0,remoteHistory=[];
+ const sync=()=>values.sync3||null;
+ function compact(x){
+   return {marks:Object.fromEntries(Object.keys(x.marks).sort().map(id=>{
+     const {note,usage,decision,updated}=x.marks[id];return [id,{note,usage,decision,updated}]
+   })),pinned:x.pinned.slice()}
+ }
+ const expand=x=>validate({...fresh(),marks:x.marks,pinned:x.pinned});
+ const same=(x,y)=>JSON.stringify(compact(x))===JSON.stringify(compact(y));
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const trimList=(arr,limit=390000)=>{
+   const result=[];
+   for(const item of arr.slice(0,10)){
+     if(json([...result,item]).length>limit)break;
+     result.push(item)
+   }
+   return result
+ };
+ function keep(obj,x,why,force=false){
+   const list=obj.prior3||[],t=stamp();
+   if(!force&&list[0]&&Date.now()-Date.parse(list[0].at)<90000&&list[0].why===why)return;
+   if(list[0]&&same(x,list[0].data))return;
+   obj.prior3=trimList([{data:compact(x),at:t,why},...list],640000)
+ }
+ function onChange(old,v){
+   if(broken)return;
+   try{
+     const before=old?validate(JSON.parse(old)):fresh(),after=validate(JSON.parse(v));
+     if(same(before,after))return;
+     keep(values,before,'Avant modification',values[choiceKey+'-avant']===old);
+     cases=null;
+     if(sync()?.on){sendPending=true;schedule(3600)}
+     paint()
+   }catch{}
+ }
+ onEdit(onChange);
+ function syncLabel(){
+   if(conflict)return 'Rouvre le lecteur';
+   if(cases)return 'Versions à comparer';
+   if(syncError)return 'Repères à vérifier';
+   const s=sync();
+   if(!s)return 'Secours et synchronisation';
+   if(!s.on||pack?.local||pack?.state==='paused')return 'Repères en pause';
+   if(sendPending||!s.rev||!stampTry)return 'Repères en attente';
+   return 'Repères synchronisés'
+ }
+ const notePath='/contents/reperes.json';
+ // Domaine séparé pour le chiffrement symétrique. Le secret partagé du
+ // jumelage reste local, la clé publique du producteur ne donne aucun accès.
+ async function noteKey(p,salt){
+   const secret=await subtle.importKey('raw',bin(p.secret),'HKDF',false,['deriveKey']);
+   return subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,info:te.encode('Regards/choices/v1/'+p.repo)},secret,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+ }
+ async function wrapNotes(p,d){
+   const salt=rand(32),k=await noteKey(p,salt),raw=json(d);
+   req(raw.length<=680000,'Repères trop volumineux. La copie locale reste disponible.');
+   const envelope={v:1,salt:b64(salt),box:await seal(k,'reperes.v1.'+p.repo,raw)};
+   return b64(json(envelope))
+ }
+ async function readNotes(p){
+   const f=await gh(p.token,notePath+'?ref=main',null,true);
+   if(!f)return null;
+   try{
+     req(f.path==='reperes.json'&&f.type==='file'&&f.encoding==='base64'&&/^[a-f0-9]{40}$/.test(f.sha));
+     const o=decode(bin(f.content)),salt=bin(o.salt);
+     req(o.v===1&&salt.length===32&&bin(o.box[0]).length===12);
+     const d=decode(await read(await noteKey(p,salt),'reperes.v1.'+p.repo,o.box));
+     req(d.v===1&&typeof d.space==='string'&&/^[a-f0-9]{32}$/.test(d.space)&&Number.isSafeInteger(d.rev)&&d.rev>0&&['live','erased'].includes(d.state)&&Array.isArray(d.history)&&d.history.length<=10);
+     req(!sync()?.rev||sync().rev<d.rev||sync().rev===d.rev&&sync().sha===f.sha);
+     expand(d.data);
+     for(const a of d.history){expand(a.data);req(typeof a.at==='string'&&Number.isFinite(Date.parse(a.at)))}
+     return {d,sha:f.sha}
+   }catch{fail('Version illisible, ancienne ou issue d’un autre jumelage. Tes repères sont conservés.')}
+ }
+ function ensureActive(){
+   req(!conflict&&unchanged()&&current===localStorage.getItem(storeKey)&&notes===localStorage.getItem(root+'.notes'),'Autre fenêtre modifiée. Rouvre Regards.');
+   req(!broken,'Repères locaux illisibles. Aucun envoi.')
+ }
+ async function commitLocal(obj,choice,tag){
+   const base=notes,prev=values[choiceKey];
+   let redraw=false;
+   if(choice&&!same(prefs,choice)){
+     const next=validate(choice);
+     keep(obj,prefs,tag,true);
+     obj[choiceKey]=JSON.stringify({...next,dated:stamp()});redraw=true
+   }
+   const data=JSON.stringify(await seal(key,'choices',json(obj)));
+   ensureActive();
+   req(base===notes&&prev===values[choiceKey]&&(!redraw||!dialogs.length),'Modification en cours. Ferme la fiche pour reprendre la synchronisation.');
+   try{localStorage.setItem(root+'.notes',data)}catch{fail('Espace insuffisant. Exporte un secours sur cet appareil.')}
+   notes=data;
+   for(const k of Object.keys(values))if(!(k in obj))delete values[k];
+   Object.assign(values,obj);
+   if(redraw){prefs=validate(choice);render()}
+ }
+ async function saveSync(cfg){
+   req(await flush(),'Vérifie tes notes avant de continuer.');
+   await commitLocal({...values,sync3:cfg},null);
+   cases=null;syncError='';sendPending=false;paint()
+ }
+ function failClosed(text){syncError=text;sendPending=!!sync()?.on;fail(text)}
+ async function checkFeed(p,purge=false){
+   await verifyRepo(p);
+   const f=await gh(p.token,'/contents/flux.json?ref=main');
+   const d=decode(bin(f.content));
+   req(f.path==='flux.json'&&d.v===1&&d.rev>=p.rev&&d.key===p.pub,'Vérifie le jumelage avant tout partage.');
+   req(d.state==='live'||purge&&d.state==='paused','Collecte en pause. Reprends-la pour partager tes repères.')
+ }
+ async function sendNotes(p,r,d){
+   const content=await wrapNotes(p,d);
+   const body={branch:'main',message:'Actualiser les repères',content};
+   if(r)body.sha=r.sha;
+   await checkFeed(p,d.state==='erased');
+   ensureActive();
+   await gh(p.token,notePath,body);
+   const result=await readNotes(p);
+   req(result&&result.d.rev===d.rev&&JSON.stringify(result.d)===JSON.stringify(d),'Le dépôt a changé. Vérifie la dernière version avant de poursuivre.');
+   return result
+ }
+ async function syncNow(mode='auto',attempt=0){
+   const p=pack,config=sync();
+   req(p?.rev&&p.repo&&(!p.local||mode==='purge'),'Reprends la synchronisation sur cet appareil.');
+   req(await flush(),'Vérifie l’enregistrement de tes repères.');
+   if(dialogs.length){schedule(2000);return}
+   ensureActive();stampTry=Date.now();
+   const snapshot=values[choiceKey],local=clone(prefs),old=config?.base?expand(config.base):fresh();
+   const valid=()=>snapshot===values[choiceKey]&&!dialogs.length;
+   try{
+     await checkFeed(p,mode==='purge');
+     let r=await readNotes(p);
+     if(!r&&mode!=='start')fail('Fichier absent. Aucun envoi automatique. Vérifie les accès au dépôt.');
+     if(!r&&mode==='start')req(!config?.rev&&confirm('Créer le fichier chiffré de tes repères dans le dépôt privé regards-sync ?'),'Activation annulée.');
+     const erased=r?.d.state==='erased';
+     const different=r&&config?.space&&r.d.space!==config.space;
+     if(erased&&mode==='start'&&!config){
+       req(confirm('Un ancien partage a été vidé. Démarrer un nouveau partage avec les repères de cet appareil ? Les autres appareils devront le rejoindre à nouveau.'),'Activation annulée.')
+     }else if(erased||different){
+       if(config)await saveSync(null);
+       remoteHistory=[];cases=null;sendPending=false;
+       syncError=different?'Partage remplacé. Reviens dans les réglages pour le rejoindre.':'';
+       resetStatus('Partage arrêté. Tes choix locaux restent disponibles.');return
+     }
+     if(mode==='purge'){
+       req(!!r,'Aucun fichier de repères à vider.');
+       await sendNotes(p,r,{v:1,state:'erased',space:r.d.space,rev:r.d.rev+1,data:compact(fresh()),history:[],at:stamp()});
+       await saveSync(null);remoteHistory=[];resetStatus('Repères distants vidés. Les copies locales et l’historique Git sont conservés.');return
+     }
+     const remoteChoice=r?expand(r.d.data):fresh();
+     let {merged,conflicts}=mergeChoices(old,local,remoteChoice);
+     if(!valid()){schedule(1700);return}
+     if(mode==='resolved'&&cases&&cases.sha===r?.sha&&same(local,cases.local)){
+       merged=cases.merged;conflicts=[]
+     }
+     if(conflicts.length){
+       cases={merged,conflicts,local,remote:remoteChoice,sha:r.sha,index:0};
+       sendPending=true;syncError='';
+       if(modal)activeTab='resolve';
+       resetStatus('');return
+     }
+     merged=validate(merged);
+     let history=r?.d.history||[],newData=compact(merged);
+     if(!r||erased||!same(merged,remoteChoice)){
+       if(!config&&r&&!erased&&mode==='start'){
+         const count=Object.keys(merged.marks).length;
+         req(confirm('Réunir les choix des deux appareils ? Après fusion, '+count+' fiche(s) personnelle(s) et '+merged.pinned.length+' épingle(s). Les éléments présents sur cet appareil seulement seront aussi partagés.'),'Activation annulée.')
+       }
+       if(r&&!erased)history=[{at:r.d.at,data:r.d.data},...history];
+       history=trimList(history,Math.max(0,673000-json(newData).length));
+       const d={v:1,space:(!r||erased)?hex(rand(16)):r.d.space,rev:(r?.d.rev||0)+1,at:stamp(),state:'live',data:newData,history};
+       r=await sendNotes(p,r,d)
+     }
+     remoteHistory=r.d.history;
+     if(!valid()){schedule(2000);return}
+     const next={on:true,space:r.d.space,rev:r.d.rev,sha:r.sha,base:newData,at:stamp()};
+     if(!config?.on||r.sha!==config.sha||!same(merged,local))
+       await commitLocal({...values,sync3:next},merged,'Avant synchronisation');
+     cases=null;syncError='';sendPending=false;
+     if(activeTab==='resolve')activeTab='rep';
+     resetStatus('Repères à jour · '+moment(stamp()))
+   }catch(e){
+     if(mode!=='purge'&&!attempt&&/^(Le flux a changé|GitHub a refusé la modification|Le dépôt a changé)/.test(e.message)&&valid())return syncNow(mode,1);
+     if(mode==='resolved'&&cases)cases.index=0;
+     if(e.message==='Activation annulée.')throw e;
+     failClosed(e.name==='Error'&&/^[A-ZÉÀ]/.test(e.message)?e.message:'Hors ligne ou dépôt inaccessible. Tes choix restent sur cet appareil.')
+   }
+ }
+
+ function schedule(ms){
+   clearTimeout(timer);
+   if(!sync()?.on||!pack?.rev||pack.local||pack.state==='paused'||cases||conflict)return;
+   timer=setTimeout(()=>{
+     if(document.visibilityState!=='visible')return;
+     if(busy||modal||dialogs.length){schedule(2000);return}
+     work(()=>syncNow())
+   },ms)
+ }
+ function syncMenu(){
+   if(!pack?.rev)return '';
+   const s=sync();
+   return '<div class="panelBlock"><h3>Mes repères</h3><div class="syncStatus">'+(cases?'Deux versions à comparer':!s?'Sur cet appareil uniquement':esc(syncLabel()))+'</div>'+(syncError?'<p class="bad">'+esc(syncError)+'</p>':'')+(cases?say('resolve','Comparer maintenant','primaryFeed'):'')+say('rep',s?'Gérer le partage':'Synchroniser mes repères',s?'':'primaryFeed')+'</div>'
+ }
+ const safeShow=x=>esc(Array.isArray(x)?x.map(id=>nameOf(get(id))).join(' · ')||'Aucune épingle':x||'Vide');
+ function syncPanel(){
+   if(activeTab==='rep'){
+     const s=sync(),paused=pack.local||pack.state==='paused';
+     const go=paused?'<p>Reprends la synchronisation dans les réglages pour continuer.</p>':!s?say('sync-start','Activer sur cet appareil','primaryFeed'):s.on?say('sync-now','Synchroniser maintenant','primaryFeed')+say('sync-off','Suspendre mes repères ici'):say('sync-on','Reprendre mes repères ici','primaryFeed');
+     return '<h3>Retrouver mes choix sur mes appareils</h3><p>Notes, épingles, décisions et usages sont chiffrés avant envoi. Les préférences et brouillons restent locaux.</p>'+
+      (s?'<p class="fine">Dernière version commune · '+esc(moment(s.at))+'</p>':'<div class="panelBlock"><p><b>Une seule fois pour les deux appareils</b></p><p>'+a('https://github.com/settings/personal-access-tokens','Modifier mon jeton GitHub')+'</p><p>Ouvre le jeton Regards. Vérifie que seul <b>regards-sync</b> est sélectionné. Dans les permissions du dépôt, règle <b>Contents</b> sur <b>Read and write</b>, puis enregistre. Ne régénère pas le jeton.</p><p class="fine">Ce droit couvre tous les fichiers de ce dépôt privé. Le lecteur ne modifie les nouveautés que sur commande séparée. Ne communique jamais ton jeton.</p></div><p>Puis active ce réglage sur chaque appareil. Conserve au préalable un secours si tu as des choix importants.</p>')+
+      (syncError?'<p class="bad">'+esc(syncError)+'</p>':'')+(cases?say('resolve','Comparer les versions','primaryFeed'):'')+go+
+      '<p class="fine">Les changements partent après quelques secondes, une fois la fiche fermée. À la réouverture, les modifications hors ligne seront rapprochées. Si deux versions divergent, tu pourras choisir.</p>'+
+      '<details><summary>Confidentialité et suppression</summary><p>GitHub voit la taille et la date des mises à jour. Le fichier privé reperes.json contient jusqu’à dix versions précédentes selon la place disponible. Git conserve aussi ses anciens états chiffrés. Le lecteur ne transmet pas tes notes à ChatGPT.</p><p>Vider empêche les autres appareils de republier les données à leur prochaine connexion. Les copies locales restent disponibles. Pour supprimer aussi l’historique, consulte le guide de suppression complète.</p>'+say('sync-purge','Vider les repères distants et arrêter','dangerFeed')+say('cleanup','Guide de suppression complète','textFeed')+'</details>'
+   }
+   if(activeTab==='resolve'&&cases){
+     const x=cases.conflicts[cases.index],both=x.field==='note'&&x.local&&x.remote&&(x.local.length+x.remote.length+2)<=2000;
+     return '<h3>'+esc(({note:'Note',pinned:'Trois épingles au maximum',decision:'Décision',usage:'Usage'})[x.field])+' · '+(cases.index+1)+' / '+cases.conflicts.length+'</h3>'+(x.id?'<p class="choiceTitle">'+esc(nameOf(get(x.id)))+'</p>':'')+'<p>Choisis une version ou compare les deux ci-dessous.</p><div class="panelBlock">Cet appareil<div class="candidate">'+safeShow(x.local)+'</div>'+say('sync-left','Garder celle-ci')+'</div><div class="panelBlock">Version synchronisée<div class="candidate">'+safeShow(x.remote)+'</div>'+say('sync-right','Garder la version synchronisée')+'</div>'+(both?say('sync-both','Réunir les deux notes','primaryFeed'):'')
+   }
+   if(activeTab==='history'){
+     const list=versions();
+     return '<h3>Retrouver une version</h3><p class="fine">Choix personnels uniquement. La version actuelle est conservée avant chaque retour. La synchronisation des repères se met en pause ici.</p>'+(list.length?list.map((it,i)=>{
+       const d=expand(it.data);
+       return '<details><summary>'+esc(moment(it.at))+' · '+esc(it.why||'Dépôt privé')+'</summary><p>Épingles · '+safeShow(d.pinned)+'</p>'+Object.entries(d.marks).map(([id,m])=>'<p class="choiceTitle">'+esc(nameOf(get(id)))+'</p><p>'+esc(m.decision)+' · '+esc(m.usage)+'</p>'+(m.note?'<div class="candidate">'+esc(m.note)+'</div>':'')).join('')+say('sync-restore'+i,'Revenir à cette version')+'</details>'
+     }).join(''):'<p>Pas encore de version antérieure. Les changements rapprochés sont regroupés.</p>')+'<p class="fine">Jusqu’à dix versions locales et dix versions du dépôt après synchronisation, selon leur taille.</p>'
+   }
+   return null
+ }
+ const versions=()=>[...(values.prior3||[]),...remoteHistory];
+ async function syncAction(cmd){
+   if(cmd==='purge'){
+     if(confirm('Vider les repères du dépôt pour tous les appareils ? Tes copies locales et l’historique Git seront conservés.')&&prompt('Écris VIDER pour confirmer.')==='VIDER')await syncNow('purge');
+     return
+   }
+   if(cmd==='off'){
+     clearTimeout(timer);await saveSync({...sync(),on:false});resetStatus('Repères suspendus ici.');return
+   }
+   if(cmd.startsWith('restore')){
+     const it=versions()[Number(cmd.slice(7))];
+     if(!it||!confirm('Remplacer les repères de cet appareil par la version du '+moment(it.at)+' et mettre leur partage en pause ici ?'))return;
+     req(await flush(),'Vérifie tes notes.');
+     const next={...values};if(next.sync3)next.sync3={...next.sync3,on:false};
+     await commitLocal(next,validate({...prefs,...compact(expand(it.data))}),'Avant restauration');
+     cases=null;syncError='';activeTab='settings';resetStatus('Version restaurée ici. Reprends le partage quand tu le souhaites.');return
+   }
+   if(['left','right','both'].includes(cmd)&&cases){
+     const v=cases.conflicts[cases.index],value=cmd==='both'?v.local+'\n\n'+v.remote:cmd==='right'?v.remote:v.local;
+     if(v.field==='pinned')cases.merged.pinned=value;
+     else cases.merged.marks[v.id]={...cases.merged.marks[v.id],[v.field]:value,updated:stamp()};
+     if(cases.index+1<cases.conflicts.length){cases.index++;return}
+     cases.index=0;return syncNow('resolved')
+   }
+   if(['start','now','on'].includes(cmd)){await syncNow(cmd);if(!cases&&sync()?.on)activeTab='settings'}
+ }
+
+
  function panel(){
    if(conflict)return '<p>La copie locale a changé ou est illisible. Rouvre le lecteur sans effacer tes notes.</p>';
    if(activeTab==='cleanup')return cleanup();
-   if(activeTab==='settings')return setup();
+   if(activeTab==='settings')return (key?vaultMenu():'')+setup();
+   if(key){const extra=protection()||syncPanel();if(extra!==null)return extra}
    if(activeTab==='token')return tokenBox();
-   if(activeTab==='send')return '<h3>Transférer par AirDrop</h3><p>Le fichier de jumelage contient la clé du flux et le jeton, protégés par le mot de passe Regards de cet appareil. Il ne contient pas tes projets ni tes notes.</p><p>Transmets-le uniquement à ton autre appareil, par AirDrop. Dans le lecteur sur cet appareil, ouvre ta copie chiffrée puis choisis « Nouveautés » et « Associer le second appareil ».</p>'+say('download','Enregistrer le jumelage chiffré','primaryFeed')+'<p class="fine">Après association, efface le fichier des deux appareils. Ne le dépose pas sur GitHub ou dans ChatGPT.</p>';
-   if(activeTab==='receive')return '<h3>Recevoir le jumelage</h3><p>Depuis le premier appareil, ouvre Nouveautés puis Réglages et « Associer un autre appareil ». Transmets le fichier par AirDrop.</p><label>Fichier de jumelage chiffré<input type="file" id="pairFile"></label><label>Mot de passe Regards du premier appareil<input type="password" id="pairPass" autocomplete="off"></label>'+say('import','Vérifier et associer','primaryFeed');
+   if(activeTab==='send')return '<h3>Nouvel appareil</h3><p>En une seule fois, transfère ta galerie, tes choix et le jumelage. Dans le secours, coche « Inclure le jumelage et le jeton GitHub ». Sur le nouvel appareil, choisis « Restaurer un secours ou un transfert » et crée son propre mot de passe.</p>'+say('kit','Préparer le transfert','primaryFeed')+'<details><summary>Déjà une copie sur l’autre appareil ?</summary><p>Pour conserver ses choix et associer uniquement les nouveautés, envoie un jumelage classique.</p><p>Le fichier de jumelage contient la clé du flux et le jeton, protégés par le mot de passe Regards de cet appareil. Il ne contient pas tes projets ni tes notes.</p><p>Transmets-le uniquement à ton autre appareil, par AirDrop. Dans le lecteur sur cet appareil, ouvre ta copie chiffrée puis choisis « Nouveautés » et « Associer le second appareil ».</p>'+say('download','Enregistrer le jumelage chiffré','primaryFeed')+'<p class="fine">Après association, efface le fichier des deux appareils. Ne le dépose pas sur GitHub ou dans ChatGPT.</p></details>';
+   if(activeTab==='receive')return '<h3>Recevoir le jumelage</h3><p>Un fichier de secours avec sa clé ? Utilise « Restaurer un secours ou un transfert » sur l’écran de déverrouillage. Ici, choisis uniquement un fichier Regards-jumelage.json.</p><p>Depuis le premier appareil, ouvre Nouveautés puis Réglages et « Associer un autre appareil ». Transmets le fichier par AirDrop.</p><label>Fichier de jumelage chiffré<input type="file" id="pairFile"></label><label>Mot de passe Regards du premier appareil<input type="password" id="pairPass" autocomplete="off"></label>'+say('import','Vérifier et associer','primaryFeed');
    return '<div class="feedHead"><span class="fine">'+(pack.checked?'Vérifié le '+esc(new Date(pack.checked).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'')+'</span>'+say(pack.local?'local':'refresh',pack.local?'Reprendre ici':'Actualiser','textFeed')+'</div>'+feedHtml()
  }
  function draw(){
    paint();if(!modal)return;
    const news=pack?.rev>0;
-   modal.innerHTML='<div class="feedTop"><h2 id="headingFeed">Nouveautés</h2>'+say('close','Fermer','textFeed')+'</div><div class="feedInner">'+(news&&activeTab==='news'?say('settings','Réglages et pause','smallFeed'):activeTab==='settings'?(news?say('news','Retour aux nouveautés','textFeed'):''):say('settings','Retour aux réglages','textFeed'))+'<div class="feedState" role="status"></div><div id="feedBody">'+panel()+'</div></div>';
+   modal.innerHTML='<div class="feedTop"><h2 id="headingFeed">'+(activeTab==='news'?'Nouveautés':activeTab==='kit'?'Secours':activeTab==='history'?'Versions':'Réglages')+'</h2>'+say('close','Fermer','textFeed')+'</div><div class="feedInner">'+(news&&activeTab==='news'?say('settings','Réglages et pause','smallFeed'):activeTab==='settings'?(news?say('news','Retour aux nouveautés','textFeed'):''):say('settings','Retour aux réglages','textFeed'))+'<div class="feedState" role="status"></div><div id="feedBody">'+panel()+'</div></div>';
    paintStatus();modal.scrollTop=0;modal.querySelector('button').focus({preventScroll:true})
  }
  function paintStatus(){
@@ -285,10 +757,11 @@ function startNews(key, flush){
    const el=modal.querySelector('.feedState');
    el.textContent=busy?'Vérification en cours…':error||status||(pack?.local?'Suspendu ici.':pack?.state==='paused'?'Collecte en pause.':'');
    el.classList.toggle('bad',!!error&&!busy);
-   modal.querySelectorAll('button:not([data-feed=close])').forEach(b=>b.disabled=busy)
+   modal.querySelectorAll('button').forEach(b=>b.disabled=busy&&(b.dataset.feed!=='close'||['password','kit','history','rep','resolve','settings'].includes(activeTab)))
  }
- function show(){
-   focusBack=document.activeElement;activeTab=pack?.rev?'news':'settings';
+ function show(settings=false){
+   if(!busy&&!conflict){status='';if(settings)error=''}
+   focusBack=document.activeElement;activeTab=!settings&&pack?.rev?'news':'settings';
    modal=document.createElement('dialog');modal.id='newsPanel';modal.setAttribute('aria-labelledby','headingFeed');document.body.appendChild(modal);
    modal.addEventListener('cancel',e=>{e.preventDefault();closePanel()});
    modal.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();closePanel()}});
@@ -297,7 +770,8 @@ function startNews(key, flush){
    draw()
  }
  function closePanel(){
-   if(!modal)return;modal.remove();modal=null;
+   if(busy&&['password','kit','history','rep','resolve','settings'].includes(activeTab))return;
+   rescue=null;if(!modal)return;modal.remove();modal=null;if(sendPending)schedule(800);
    document.documentElement.classList.remove('newsOpen');if(focusBack?.isConnected)focusBack.focus({preventScroll:true});
    if(!busy&&pack?.feed?.length&&activeTab==='news'&&pack.seen<pack.feed[0].day)work(()=>save({...pack,seen:pack.feed[0].day}))
  }
@@ -311,9 +785,9 @@ function startNews(key, flush){
    }finally{busy=false;paintStatus();paint()}
    draw()
  }
- function downloadFile(obj){
+ function downloadFile(obj,filename='Regards-jumelage.json'){
    const el=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));
-   el.download='Regards-jumelage.json';el.href=url;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),40000)
+   el.download=filename;el.href=url;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),40000)
  }
  function empty(p){return {v:1,pub:p.pub,secret:p.secret,repo:p.repo||0,token:p.token||'',write:p.write===true,rev:0,state:'live',feed:[],seen:'',local:false,checked:0}}
  async function useToken(p){
@@ -335,13 +809,17 @@ function startNews(key, flush){
      req(o.v===1&&o.salt.length===24&&bin(o.salt).length===16);
      const k=await derive(pass,bin(o.salt));
      p=empty(decode(await read(k,'feed.transfer.v1',o.box)));await checkPair(p);
-   }catch{fail('Mot de passe ou fichier de jumelage incorrect.')}
+   }catch{fail('Vérifie le fichier et le mot de passe Regards du premier appareil en ouvrant un second onglet sur celui-ci. Le jeton GitHub ne sert pas au déverrouillage.')}
    await useToken(p)
  }
  async function action(id){
-   if(id==='show'){if(!modal)show();return}
+   if(id==='show'||id==='manage'){if(!modal)show(id==='manage');return}
    if(id==='close'){closePanel();return}
    if(!modal)return;
+   if(id!=='getKit')rescue=null;
+   if(key&&!conflict&&['kit','password','history','rep','resolve'].includes(id)){activeTab=id;error='';status='';return}
+   if(key&&!conflict&&['rekey','prepare','getKit','prune'].includes(id))return protectedActions(id);
+   if(key&&!conflict&&id.startsWith('sync-'))return syncAction(id.slice(5));
    if(id.startsWith('see-')){
      const project=id.slice(4);closePanel();
      const b=document.createElement('button');b.dataset.open=project;b.hidden=true;main.append(b);b.click();b.remove();return
@@ -373,19 +851,30 @@ function startNews(key, flush){
    if(id==='refresh')await refresh();
    if(id==='local'){
      await save({...pack,local:!pack.local});resetStatus(pack.local?'Synchronisation suspendue ici.':'Synchronisation reprise ici.');
-     if(!pack.local)await refresh()
+     if(!pack.local){await refresh();schedule(500)}
    }
-   if(id==='pause'&&confirm('Suspendre la collecte sur tous les appareils au prochain contrôle ?'))await refresh('paused');
+   if(id==='control'){
+      const enable=!pack.write;
+      if(enable&&!confirm('Autoriser les commandes de pause et d’arrêt globales avec le jeton de ce dépôt privé ?'))return;
+      await save({...pack,write:enable});
+      resetStatus(enable?'Commandes globales disponibles.':'Commandes globales masquées.');return
+   }
+   if(id==='pause'&&confirm('Suspendre la collecte et le partage des repères sur tous les appareils au prochain contrôle ?'))await refresh('paused');
    if(id==='resume'&&confirm('Relancer le flux sans rattraper les jours suspendus ?'))await refresh('live');
-   if(id==='erase'&&confirm('Vider définitivement le flux courant et dissocier les appareils à leur prochaine synchronisation ? Les notes et l’historique Git restent intacts.'))await refresh('erased');
+   if(id==='erase'&&confirm('Arrêter le flux et retirer les jumelages à la prochaine connexion ? Les repères locaux et l’historique Git restent intacts.')){
+     await verifyRepo(pack);
+     const f=await readNotes(pack);
+     req(!f||f.d.state==='erased','Vide d’abord les repères distants dans Mes repères → Confidentialité et suppression.');
+     await refresh('erased')
+   }
    if(id==='forget'&&confirm('Supprimer ici la clé, le jeton et les nouveautés ? Sans autre appareil ou fichier de jumelage, les anciennes nouveautés seront illisibles. La collecte à distance reste indépendante.')){
      await save(null);resetStatus('Appareil dissocié. Tes notes sont conservées.');activeTab='settings'
    }
-   if(id==='wipe'&&confirm('Effacer la copie, les notes, les épingles et le jumelage sur cet appareil ? Cette opération ne suspend pas la collecte.')) {
+   if(id==='wipe'&&confirm('Effacer la copie, les notes, les épingles, le jumelage et toutes les copies antérieures sur cet appareil ? Cette opération ne suspend pas la collecte.')) {
      req(await flush(),'Sauvegarde en attente. Exporte tes notes avant de fermer.');
      if(prompt('Pour confirmer la perte de tes choix locaux, écris EFFACER.')==='EFFACER'){
-       req(localStorage.getItem(root)===existing&&current===localStorage.getItem(storeKey)&&localStorage.getItem(root+'.notes')===notes,'Une autre fenêtre a changé tes données. Rouvre Regards.');
-       [storeKey,root+'.notes',root].forEach(k=>localStorage.removeItem(k));location.reload()
+       req(unchanged()&&current===localStorage.getItem(storeKey)&&localStorage.getItem(root+'.notes')===notes,'Une autre fenêtre a changé tes données. Rouvre Regards.');
+       roots.forEach(forgetSlot);localStorage.removeItem(slots);location.reload()
      }
    }
  }
@@ -393,19 +882,25 @@ function startNews(key, flush){
    const item=e.target.closest('button[data-feed]');
    if(!item||item.disabled)return;
    e.stopImmediatePropagation();const id=item.dataset.feed;
-   if(['show','close','copy','settings','token','receive','news','cleanup','send'].includes(id)||id.startsWith('see-'))action(id);
+   if(['show','manage','close','copy','settings','token','receive','news','cleanup','send'].includes(id)||id.startsWith('see-'))action(id);
    else work(()=>action(id))
  },true);
  new MutationObserver(paint).observe(main,{childList:true});
- window.addEventListener('storage',e=>{if([storeKey,root,null].includes(e.key)){conflict=true;error='Autre fenêtre modifiée. Rouvre le lecteur.';draw()}});
+ window.addEventListener('storage',e=>{if([storeKey,root,slots,root+'.notes',null].includes(e.key)){conflict=true;error='Autre fenêtre modifiée. Rouvre le lecteur.';draw()}});
  const auto=()=>{if(!busy&&!conflict&&!modal&&pack?.rev&&!pack.local&&document.visibilityState==='visible'&&Date.now()-lastChecked>60000)work(()=>refresh())};
  document.addEventListener('visibilitychange',auto);window.addEventListener('online',auto);window.addEventListener('pageshow',auto);
+ const wakeSync=()=>{if(document.visibilityState==='visible')schedule(900)};
+ document.addEventListener('visibilitychange',wakeSync);window.addEventListener('online',wakeSync);
+ window.addEventListener('pageshow',wakeSync);
+ setInterval(()=>{if(sync()?.on&&!busy&&!modal&&!dialogs.length&&document.visibilityState==='visible'&&Date.now()-stampTry>240000)schedule(500)},45000);
+ 
  async function load(){
    if(key){
      current=localStorage.getItem(storeKey);
      if(current){pack=decode(await read(key,'feed.local.v1',JSON.parse(current)));if(pack.rev)verifyKey(pack)}
    }
-   paint();auto()
+   if(sync()?.on&&(!sync().base||!same(prefs,sync().base)))sendPending=true;
+   paint();auto();schedule(1000)
  }
  load().catch(()=>{conflict=true;paint()})
 }
@@ -418,7 +913,14 @@ function startNews(key, flush){
    navigator.serviceWorker.register('./hors-ligne.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>offline('Lecteur disponible hors connexion.')).catch(()=>offline('Mode hors connexion indisponible.'))
   }else offline('Mode hors connexion indisponible.');
   if(ios&&!installed){$('#heading').textContent='Installer Regards';$('#install').hidden=false;return}
-  try{existing=localStorage.getItem(root);if(!existing&&localStorage.getItem(root+'.notes'))transient=true}catch{transient=true}
+  try{
+    pointer=localStorage.getItem(slots);
+    roots=pointer?JSON.parse(pointer):[baseKey];
+    insist(Array.isArray(roots)&&roots.length>0&&roots.every(x=>typeof x==='string'&&/^regards-reader-encrypted-01(-[a-f0-9]{24})?$/.test(x))&&new Set(roots).size===roots.length);
+    root=roots[0];existing=localStorage.getItem(root);
+    if(!existing&&(localStorage.getItem(root+'.notes')||localStorage.getItem(root+'.feed')))transient=true;
+    initRescue()
+  }catch{transient=true;issue('Stockage local indisponible. Garde tes sauvegardes.')}
   $('#unlock').hidden=!existing;$('#load').hidden=!!existing;
   if(existing)$('#heading').textContent='Retrouver mes projets';
   $('#once').onclick=()=>{transient=true;$('#unlock').hidden=true;$('#load').hidden=false;issue('')};
