@@ -1,5 +1,5 @@
 'use strict';
-const key='regards-mobile-'+self.registration.scope+'-5aa7bf577065';
+const key='regards-mobile-'+self.registration.scope+'-7a106f39a365';
 const home=self.registration.scope;
 const shell=['./','./index.html','./ouvrir.js','./app.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'].map(file=>new URL(file,home).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -8,7 +8,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  for(const path of ['./','./index.html','./ouvrir.js']){
    const stored=await store.match(new URL(path,home).href,{ignoreVary:true});
    const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',await stored.arrayBuffer()));
-   if(btoa(String.fromCharCode(...bytes))!==(path==='./ouvrir.js'?'vHwBIBHqJCemHWeAJ8Fc56Zmg1VVfa4oPF6QgtpnNiM=':'Wqe/V3BlSXGI5AyqJDa9RpzgxbjpkIXmHH53RqMwu4w='))throw Error('Mise à jour incomplète')
+   if(btoa(String.fromCharCode(...bytes))!==(path==='./ouvrir.js'?'9Ho/Jq0fJgd+TaGtayoRfMA9P+GUD1WsaIORal1m544=':'ehBvOaNlMZb0mlTKhDq+9gUoNxKg00LDav46Yto3vtw='))throw Error('Mise à jour incomplète')
  }
  await self.skipWaiting()
 })()));

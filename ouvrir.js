@@ -129,6 +129,196 @@
  }
 
 
+
+// Les pistes restent indépendantes des décisions et des notes synchronisables.
+function ouvrirPistes({mode, readLocal, writeLocal}) {
+  const format='de-fil-en-fil.vers-regards', max=32768, enc=new TextEncoder();
+  const hereId=()=>lastDialog()?.k==='project'?lastDialog().x:'';
+  const exact=(obj,keys)=>obj && !Array.isArray(obj) && typeof obj==='object' &&
+    Object.keys(obj).sort().join('|')===keys.slice().sort().join('|') &&
+    keys.every(k=>Object.prototype.hasOwnProperty.call(obj,k));
+  const requireOk=ok=>{if(!ok)throw Error('Piste incompatible')};
+  function valid(p){
+    requireOk(exact(p,['format','version','titre','url','date','source','question'])&&p.format===format&&p.version===1);
+    for(const [k,n] of Object.entries({titre:500,url:2048,source:300,question:1200})){
+      const s=p[k];
+      requireOk(typeof s==='string' && s.trim() && s.length<=n && !/[\x00-\x09\x0b\x0c\x0e-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/.test(s));
+      if(k!=='question')requireOk(!/[\r\n]/.test(s));
+    }
+    const u=new URL(p.url);
+    requireOk(/^https:\/\/[^/]/i.test(p.url) && !/[\s\\]/.test(p.url) && u.protocol==='https:' && u.hostname && !u.username && !u.password);
+    requireOk(typeof p.date==='string' && (!p.date||(/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&new Date(p.date+'T00:00:00Z').toISOString().slice(0,10)===p.date)));
+    return p;
+  }
+  function canon(p){
+    const u=new URL(p.url);
+    for(const k of [...u.searchParams.keys()])if(/^(utm_.*|fbclid|gclid)$/i.test(k))u.searchParams.delete(k);
+    return u.href;
+  }
+  let disk=null,items=[],blocked=false,busy=false;
+  try{
+    disk=readLocal();
+    if(disk!==null){
+      const arr=JSON.parse(disk);
+      requireOk(Array.isArray(arr)&&arr.length<=500);
+      for(const r of arr)requireOk(exact(r,['projet','piste'])&&get(r.projet)&&valid(r.piste));
+      items=arr;
+    }
+  }catch{blocked=true}
+  const scope=mode==='chiffre'?'Pistes chiffrées sur cet appareil, incluses dans le secours complet. Hors synchronisation et export des choix.':
+    mode==='local'?'Pistes locales dans ce navigateur, en clair et distinctes des choix. Garde tes fichiers JSON.':
+    'Session temporaire. Tes pistes disparaîtront à la fermeture. Garde tes fichiers JSON.';
+  const css=document.createElement('style');
+  css.textContent=`
+    .filEntry{width:100%;display:flex;align-items:center;text-align:left;gap:12px;background:#f1f6f1;border-radius:14px;border:1px solid #c9ded4;color:#135944;padding:12px 16px;min-height:48px;line-height:1.35}
+    .filEntry span{flex:1}.filEntry small{display:block;color:#385854;font-size:.92rem;margin-top:2px}.filEntry b{font-size:1.03rem}
+    .filEntry:hover{border-color:#096351}.filEntry.filHome{margin:18px 0}
+    #filBox{display:grid;gap:14px;overflow-wrap:anywhere;line-height:1.4}
+    #filBox .filCard{display:grid;gap:6px;border:1px solid #c8dcd4;background:#f4f9f4;padding:15px;border-radius:14px}
+    #filBox .filCard h3{font:normal 1.4rem/1.16 var(--serif);color:#14433b}
+    #filBox .filCard p{white-space:pre-wrap;line-height:1.4}
+    #filBox a{display:block;min-height:44px;line-height:1.36;word-break:break-word;padding:8px 0}
+    #filBox label{display:grid;gap:6px;font-weight:650}#filBox select{font-weight:400;min-height:46px}
+    #filBox .btn{width:100%}#filBox textarea{margin-block:0 10px}
+    #filBox [role=status]:empty,#filBox [role=alert]:empty{display:none}
+    #filBox [role=status]{border-left:4px solid #096351;padding:6px 12px;color:#0b5746}
+    #filBox [role=alert],#filBox .filDanger{color:#8f2f25}
+    #filBox .filMinor{display:flex;flex-wrap:wrap;gap:4px 15px}
+    #filBox .filChoice{font-weight:600;color:#104536}
+    #filBox .filCard button.text{justify-content:flex-start;text-align:left}
+  `;
+  document.head.append(css);
+  function paint(){
+    const anchor=document.querySelector('#main .minis'), journal=document.querySelector('#main .journal aside');
+    const project=hereId(),inside=document.querySelector('#sheet [data-record]')?.parentElement;
+    const slot=(a,kind,id='')=>{
+      if(!a)return;
+      const n=items.filter(x=>!id||x.projet===id).length;
+      let btn=document.querySelector('#fil'+kind);
+      if(!btn){
+        btn=document.createElement('button');btn.id='fil'+kind;btn.type='button';
+        btn.className='filEntry fil'+kind;
+        btn.onclick=()=>open(id);
+        if(kind==='Journal')a.append(btn);else a.after(btn);
+      }
+      const sub=blocked?'Stockage à vérifier':n?n+' piste'+(n>1?'s':'')+(id?' pour ce projet':' à retrouver'):'Rattacher une découverte'+(id?' à ce projet':'');
+      btn.innerHTML='<span><b>De fil en fil</b><small>'+esc(sub)+'</small></span>'+icon('arrow');
+    };
+    slot(anchor,'Home');slot(journal,'Journal');
+    if(project)slot(inside,'ProjectEntry',project);
+    const panel=document.querySelector('#filBox');
+    if(panel&&!panel.hasAttribute('data-fil-loaded'))hydrate(lastDialog().x.filStart || '');
+  }
+  const obs=new MutationObserver(paint);
+  for(const id of ['main','sheet'])obs.observe(document.getElementById(id),{childList:true});
+  paint();
+  function open(start){
+    dialog('pick',{title:'De fil en fil',filStart:start,body:'<div id="filBox" tabindex="-1"></div>'});
+    hydrate(start);
+  }
+  function hydrate(start){
+    const box=document.getElementById('filBox'), find=s=>box.querySelector(s);
+    box.dataset.filLoaded='yes';
+    let preferred=start,temp=0;
+    function frame(body){
+      ++temp;
+      box.innerHTML=body;
+      document.getElementById('sheet').scrollTop=0;box.focus({preventScroll:true});
+    }
+    function source(p){
+      const host=new URL(p.url).hostname;
+      return `<small>${esc(p.source)}${p.date?' · '+esc(dateOf(p.date)):''}</small><h3>${esc(p.titre)}</h3>
+        <p>${esc(p.question)}</p><a target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" href="${esc(p.url)}">Ouvrir ${esc(host)} ${icon('external')}</a>
+        <details><summary>Adresse complète</summary><small>${esc(p.url)}</small></details>`;
+    }
+    async function save(next,msg){
+      if(busy||blocked||!box.isConnected)return;
+      busy=true;
+      const buttons=[...box.querySelectorAll('button')].filter(b=>!b.disabled);
+      buttons.forEach(b=>b.disabled=true);
+      try{
+        const s=JSON.stringify(next);
+        if(next.length>500||enc.encode(s).length>600000){
+          find('[role=alert]').textContent='Trop de pistes. Exporte et retire les plus anciennes avant de recommencer.';return;
+        }
+        await writeLocal(disk,s);
+        disk=s;items=next;paint();
+        if(box.isConnected)list(msg);else notify(msg);
+      }catch{
+        const error='Écriture impossible. Vérifie l’espace libre ou rouvre la copie la plus récente. Aucun changement appliqué.';
+        if(box.isConnected)find('[role=alert]').textContent=error;else notify(error);
+      }finally{busy=false;buttons.forEach(b=>b.disabled=false)}
+    }
+    function list(msg=''){
+      if(blocked)return frame('<p role="alert">Lecture des pistes impossible. La copie a été laissée intacte. Rouvre le lecteur ou vérifie ton secours.</p>');
+      const shown=items.filter(r=>!preferred||r.projet===preferred);
+      frame(`<p role="status">${esc(msg)}</p>${preferred?'<p class="filChoice">'+esc(nameOf(get(preferred)))+'</p>':''}
+        <p>Choisis le fichier JSON de De fil en fil. Vérifie la source et la question avant de les rattacher.</p>
+        <input hidden type="file" id="filFile" accept=".json,application/json">
+        <button class="btn solid" id="filPick">Choisir une piste</button>
+        <details><summary>Coller le JSON</summary><textarea id="filText" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Piste au format JSON" maxlength="32768"></textarea><button class="btn" id="filRead">Voir l’aperçu</button></details>
+        <p role="alert"></p><small>${esc(scope)}</small>
+        ${preferred?'<button class="text" id="filAll">Voir tous les projets</button>':''}
+        ${shown.length?'<h3>Pistes rattachées</h3>':''}
+        ${shown.map(r=>`<article class="filCard"><button class="text" data-open="${esc(r.projet)}">${esc(nameOf(get(r.projet)))} ${icon('arrow')}</button>
+          ${source(r.piste)}<div class="filMinor"><button class="text" data-fil-dl>Exporter la piste</button><button class="text filDanger" data-fil-remove>Retirer</button></div></article>`).join('')}`);
+      if(preferred)find('#filAll').onclick=()=>{preferred='';list()};
+      [...box.querySelectorAll('.filCard')].forEach((el,i)=>{
+        const row=shown[i];
+        el.querySelector('[data-fil-dl]').onclick=()=>download(JSON.stringify(row.piste,null,2),'Piste-De-fil-en-fil.json','application/json');
+        el.querySelector('[data-fil-remove]').onclick=()=>{
+          frame(`<p>Retirer cette piste de « ${esc(nameOf(get(row.projet)))} » ? Seul ce rattachement sera supprimé.</p><article class="filCard">${source(row.piste)}</article>
+            <button class="btn" id="filCancel">Annuler</button><button class="btn filDanger" id="filRemove">Confirmer le retrait</button><p role="alert"></p>`);
+          find('#filCancel').onclick=()=>list();
+          find('#filRemove').onclick=()=>save(items.filter(t=>t!==row),'Rattachement retiré.');
+        };
+      });
+      const invalid='Piste refusée. Vérifie le format JSON de De fil en fil, l’adresse HTTPS et la limite de 32 Kio. Aucun ajout.';
+      function load(s){
+        try{
+          requireOk(enc.encode(s).length<=max);
+          preview(valid(JSON.parse(s.trim())));
+        }catch{find('[role=alert]').textContent=invalid}
+      }
+      find('#filPick').onclick=()=>find('#filFile').click();
+      find('#filRead').onclick=()=>load(find('#filText').value);
+      find('#filFile').onchange=async e=>{
+        const f=e.target.files[0];e.target.value='';if(!f)return;
+        const task=++temp;
+        try{
+          requireOk(f.size<=max);
+          const data=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer());
+          if(box.isConnected&&task===temp)load(data);
+        }catch{if(box.isConnected&&task===temp)find('[role=alert]').textContent=invalid}
+      };
+    }
+    function preview(p){
+      const grouped=domains.map(d=>`<optgroup label="${esc(d)}">${rows.filter(r=>r.domain===d).map(r=>`<option value="${esc(r.id)}">${esc(nameOf(r))}</option>`).join('')}</optgroup>`).join('');
+      frame(`<p class="filChoice">Aperçu avant ajout</p><article class="filCard">${source(p)}</article>
+        <label>Projet à relier<select id="filProject"><option value="">Choisir un projet…</option>${grouped}</select></label>
+        <p role="status"></p><p role="alert"></p>
+        <button class="btn solid" id="filCommit" disabled>Rattacher la piste</button><button class="btn" id="filCancel">Annuler</button>
+        <small>${esc(scope)} Aucun choix ni mémo ne sera modifié.</small>`);
+      const sel=find('#filProject'),apply=find('#filCommit');
+      const check=()=>{
+        const project=sel.value;
+        const dup=items.some(r=>r.projet===project&&canon(r.piste)===canon(p));
+        apply.disabled=!get(project)||dup;
+        find('[role=status]').textContent=dup?'Cette source est déjà rattachée à ce projet. Sa question est conservée.':project&&nameOf(get(project)).length>32?nameOf(get(project)):'';
+        return !apply.disabled;
+      };
+      sel.value=preferred;sel.onchange=check;check();
+      apply.onclick=()=>{
+        if(!check())return;
+        const project=sel.value;
+        save([{projet:project,piste:p},...items],'Piste rattachée à « '+nameOf(get(project))+' »'+(mode==='temp'?' pour cette session.':'.'));
+      };
+      find('#filCancel').onclick=()=>list('Ajout annulé.');
+    }
+    list();
+  }
+}
+
  function mount(bytes,key,values){
   let afterEdit=()=>{};
   const html=td.decode(bytes),doc=new DOMParser().parseFromString(html,'text/html');
@@ -174,6 +364,26 @@
    footer.append(b)
   }
   new MutationObserver(insertLock).observe($('#main'),{childList:true});
+
+  ouvrirPistes({
+    mode:key?'chiffre':'temp',
+    readLocal:()=>values.pistesDff1??null,
+    async writeLocal(before,next){
+      if(!key){values.pistesDff1=next;return}
+      // Même chiffrement et même contrôle de concurrence que les choix locaux.
+      // Aucun changement de choiceKey, aucun appel à afterEdit ou à la synchro.
+      await pending;
+      const base=notes, previous=version;
+      const fresh=()=>!unsafe && unchanged() && version===previous && base===notes &&
+        localStorage.getItem(root+'.notes')===base && (values.pistesDff1??null)===before;
+      if(!fresh())throw Error('Copie modifiée');
+      const data=await seal(key,'choices',te.encode(JSON.stringify({...values,pistesDff1:next})));
+      if(!fresh())throw Error('Copie modifiée');
+      const saved=JSON.stringify(data);
+      localStorage.setItem(root+'.notes',saved);
+      notes=saved;values.pistesDff1=next
+    }
+  });
   insertLock();startNews(key,async()=>{await pending;return !unsafe},bytes,values,f=>afterEdit=f);window.scrollTo(0,0);requestAnimationFrame(()=>window.scrollTo(0,0));
  }
  async function choose(e){
