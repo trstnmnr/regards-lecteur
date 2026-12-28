@@ -279,15 +279,40 @@ function startNews(key, flush,bytes,values,onEdit){
    if(doc.state==='erased'){req(doc.key===''&&doc.batches.length===0);return []}
    req(doc.key===p.pub,'La clé du dépôt est différente. Aucun remplacement automatique.');
    const k=await privateKey(p),out=[],days=new Set();
-   for(const b of doc.batches){
-      req(b&&typeof b.day==='string'&&/^20\d\d-\d\d-\d\d$/.test(b.day)&&new Date(b.day).toISOString().slice(0,10)===b.day&&!days.has(b.day));
-      days.add(b.day);
-      req([b.iv,b.wrap,b.ct].every(t=>typeof t==='string'&&pattern.test(t))&&b.iv.length===16&&b.wrap.length===512&&b.ct.length<18000);
-      const raw=await subtle.decrypt({name:'RSA-OAEP'},k,bin(b.wrap));
-      req(raw.byteLength===32);
-      const batchKey=await subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
-      const bytes=await subtle.decrypt({name:'AES-GCM',iv:bin(b.iv),additionalData:te.encode('regards-1|'+b.day)},batchKey,bin(b.ct));
-      out.push(validateFeed(decode(bytes),b.day))
+   let count=0;
+   for(const group of doc.batches){
+      const day=group.day;
+      req(typeof day==='string'&&/^20\d\d-\d\d-\d\d$/.test(day)&&new Date(day).toISOString().slice(0,10)===day&&!days.has(day));
+      days.add(day);
+      const older=group.earlier===undefined?[]:group.earlier;
+      req(Array.isArray(older)&&(count+=older.length+1)<=30);
+      const news=[],facts=new Set(),commits=new Set();
+      let previous=Infinity;
+      for(const b of [group,...older.slice().reverse()]){
+        req(b.day===day);
+        req([b.iv,b.wrap,b.ct].every(t=>typeof t==='string'&&pattern.test(t))&&b.iv.length===16&&b.wrap.length===512&&b.ct.length<18000);
+        const raw=await subtle.decrypt({name:'RSA-OAEP'},k,bin(b.wrap));
+        req(raw.byteLength===32);
+        const batchKey=await subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+        const bytes=await subtle.decrypt({name:'AES-GCM',iv:bin(b.iv),additionalData:te.encode('regards-1|'+b.day)},batchKey,bin(b.ct));
+  
+        const part=validateFeed(decode(bytes),day);
+        req(part.until===b.until);
+        if(part.until!==undefined){
+          const t=Date.parse(part.until);
+          req(typeof part.until==='string'&&part.until.endsWith('Z')&&Number.isFinite(t)&&t<previous);
+          previous=t
+        }else previous=-Infinity;
+        for(const n of part.news){
+          const fact=n.project+'|'+n.fact.trim().normalize('NFC').replace(/\s+/g,' ').toLowerCase();
+          if(facts.has(fact))continue;
+          const links=n.links.filter(l=>!l.url.startsWith('https://github.com/')||!commits.has(l.url));
+          if(n.links.length&&!links.length)continue;
+          links.forEach(l=>commits.add(l.url));facts.add(fact);news.push({...n,links})
+        }
+      }
+      req(news.length>0);
+      out.push({v:1,day,news,until:group.until})
    }
    return out.sort((a,b)=>b.day.localeCompare(a.day))
  }
@@ -341,6 +366,7 @@ function startNews(key, flush,bytes,values,onEdit){
    resetStatus(r.doc.state==='paused'?'Collecte en pause pour tous.':'À jour sur cet appareil.');
  }
  
+ const receipt=x=>x.day+(x.until?'@'+x.until:'');
  function summary(){
    if(conflict)return 'Rouvre le lecteur';
    if(!pack)return key?'Associer cet appareil':'Copie temporaire';
@@ -348,7 +374,7 @@ function startNews(key, flush,bytes,values,onEdit){
    if(pack.state==='paused')return 'Collecte en pause';
    if(!pack.token||!pack.rev)return 'Terminer l’association';
    const last=pack.feed[0];
-   return last?(last.day>pack.seen?'Nouveau · ':'')+last.news[0].title:'Aucune nouveauté'
+   return last?(receipt(last)>pack.seen?'Nouveau · ':'')+last.news[0].title:'Aucune nouveauté'
  }
  function paint(){
     const anchor=$('.opening');if(!anchor)return;
@@ -361,7 +387,7 @@ function startNews(key, flush,bytes,values,onEdit){
       v.innerHTML='<strong>Réglages</strong><small>'+esc(syncLabel())+'</small>';
       v.classList.toggle('alert',!!syncError||!!cases)
     }
-    b.classList.toggle('new',!!(pack?.feed?.length&&pack.feed[0].day>pack.seen&&!pack.local));
+    b.classList.toggle('new',!!(pack?.feed?.length&&receipt(pack.feed[0])>pack.seen&&!pack.local));
  }
  function feedHtml(){
    if(!pack?.feed?.length)return '<div class="emptyFeed"><h3>Rien à reprendre pour l’instant</h3><p>Les nouvelles traces apparaîtront ici après la prochaine collecte utile. Tes notes restent séparées.</p></div>';
@@ -773,7 +799,7 @@ function mergeChoices(base, local, remote) {
    if(busy&&['password','kit','history','rep','resolve','settings'].includes(activeTab))return;
    rescue=null;if(!modal)return;modal.remove();modal=null;if(sendPending)schedule(800);
    document.documentElement.classList.remove('newsOpen');if(focusBack?.isConnected)focusBack.focus({preventScroll:true});
-   if(!busy&&pack?.feed?.length&&activeTab==='news'&&pack.seen<pack.feed[0].day)work(()=>save({...pack,seen:pack.feed[0].day}))
+   if(!busy&&pack?.feed?.length&&activeTab==='news'&&pack.seen<receipt(pack.feed[0]))work(()=>save({...pack,seen:receipt(pack.feed[0])}))
  }
 
  async function work(fn){
