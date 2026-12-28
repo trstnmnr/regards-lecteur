@@ -353,7 +353,7 @@ function ouvrirPistes({mode, readLocal, writeLocal}) {
     }).catch(warning);
    }
   };
-  document.querySelector('style').textContent=css+"#newsEntry{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 18px;border:1px solid #d5e0dc;border-radius:16px;padding:12px 16px;min-height:50px;background:#fff;color:#135944}\n#newsEntry.new{background:#e5f3ed;border-color:#98c9b3}\n#newsEntry span{flex:1;line-height:1.28;font-size:.95rem;color:#364f49}\n#newsEntry b{font-size:1.6rem;line-height:1}\n#newsEntry:hover,#newsPanel button:hover{border-color:#096351}\nhtml.newsOpen{overflow:hidden}\n#newsPanel{color:#172e30;position:fixed;z-index:110;inset:0;margin:auto;max-height:88vh;overscroll-behavior:contain;overflow-y:auto;max-width:100%;width:35rem;background:#fffefa;padding:0;border:0;border-radius:24px;box-shadow:0 12px 70px #112c2738;line-height:1.5}\n#newsPanel::backdrop{background:#162e2c70}\n#newsPanel .feedTop,#newsPanel .feedHead{display:flex;align-items:center;justify-content:space-between;gap:12px}\n#newsPanel .feedTop{position:sticky;top:0;z-index:1;background:#fffefa;border-bottom:1px solid #d5e0dc;padding:10px 24px}\n#newsPanel .feedTop h2{font:normal 1.8rem Georgia,serif;letter-spacing:-.04em}\n#newsPanel .feedInner{padding:10px 24px 30px}\n#newsPanel h3{margin:18px 0 10px}\n#newsPanel p{margin:10px 0 14px}\n#newsPanel button{display:block;color:#115d4e;background:white;border-radius:12px;border:1px solid #c1d3cb;min-height:46px;padding:10px 14px;font-weight:625;margin:8px 0;width:100%;text-align:center;line-height:1.3}\n#newsPanel button.primaryFeed{background:#096351;color:white;border-color:#096351}\n#newsPanel button.dangerFeed{color:#8f2f25;border-color:#e1c0b9}\n#newsPanel button.textFeed,#newsPanel button.smallFeed{width:auto;border:none;background:transparent;margin:0;padding:7px 0;text-align:left;text-decoration:underline;text-underline-offset:3px}\n#newsPanel button.smallFeed{display:inline-block;padding:8px 14px;border:1px solid #c1d3cb;text-decoration:none}\n#newsPanel button:disabled{opacity:.6}\n#newsPanel details{border-top:1px solid #dce2db;margin-top:12px}\n#newsPanel .feedState:not(:empty),#newsPanel .emptyFeed{background:#e3f2eb;padding:12px 15px;border-radius:13px;font-size:.94rem;margin:10px 0}\n#newsPanel .feedState.bad{background:#fff0d6;color:#78351b}\n#newsPanel label{display:block;margin:10px 0;font-weight:600}\n#newsPanel input:not([type=checkbox]),#newsPanel textarea{padding:10px;margin:6px 0;display:block;width:100%;font-size:max(16px,1rem);background:#fff;border:1px solid #839c94;border-radius:10px}\n#newsPanel .optFeed{display:flex;gap:12px;min-height:44px;align-items:center}\n#newsPanel input[type=checkbox]{width:22px;height:22px;flex-shrink:0;accent-color:#096351}\n#newsPanel article{padding:16px;border:1px solid #c6d9d2;background:white;border-radius:16px;margin:8px 0 15px}\n#newsPanel article strong{font:normal 1.4rem/1.2 Georgia,serif;color:#164e45}\n#newsPanel .hintFeed{padding-left:12px;border-left:3px solid #aa792e}\n#newsPanel .linksFeed{display:flex;gap:0 20px;align-items:center;flex-wrap:wrap}\n#newsPanel a{display:inline-flex;align-items:center;font-weight:600}\n@media(max-width:620px),(max-height:460px){\n #newsPanel{width:100%;max-height:100%;height:100%;border-radius:0}\n #newsPanel .feedTop{padding:calc(6px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 6px calc(16px + env(safe-area-inset-left))}\n #newsPanel .feedInner{padding:10px calc(16px + env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}\n #newsEntry{gap:9px;padding:10px 11px;font-size:.94rem}\n #newsEntry span{font-size:.87rem}\n}\n#newsPanel summary{list-style:none;padding-inline-start:0}\n#newsPanel summary::-webkit-details-marker{display:none}\n#newsPanel summary::before{content:'＋';color:#13604f;padding-right:6px}\n#newsPanel details[open]>summary::before{content:'−'}\n#newsPanel label input{max-width:100%}\n#newsPanel .linksFeed a{line-height:1.35}\n@media(max-height:540px){#newsPanel .feedInner{padding-top:2px}#newsPanel h3{margin:8px 0}#newsPanel .feedState{margin:6px 0;padding:7px 10px}#newsPanel article{padding:12px}}\n";
+  document.querySelector('style').textContent=css+"#newsEntry{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 18px;border:1px solid #d5e0dc;border-radius:16px;padding:12px 16px;min-height:50px;background:#fff;color:#135944}\n#newsEntry.new{background:#e5f3ed;border-color:#98c9b3}\n#newsEntry span{flex:1;line-height:1.28;font-size:.95rem;color:#364f49}\n#newsEntry b{font-size:1.6rem;line-height:1}\n#newsEntry:hover,#newsPanel button:hover{border-color:#096351}\nhtml.newsOpen{overflow:hidden}\n#newsPanel{color:#172e30;position:fixed;z-index:110;inset:0;margin:auto;max-height:88vh;overscroll-behavior:contain;overflow-y:auto;max-width:100%;width:35rem;background:#fffefa;padding:0;border:0;border-radius:24px;box-shadow:0 12px 70px #112c2738;line-height:1.5}\n#newsPanel::backdrop{background:#162e2c70}\n#newsPanel .feedTop,#newsPanel .feedHead{display:flex;align-items:center;justify-content:space-between;gap:12px}\n#newsPanel .feedTop{position:sticky;top:0;z-index:1;background:#fffefa;border-bottom:1px solid #d5e0dc;padding:10px 24px}\n#newsPanel .feedTop h2{font:normal 1.8rem Georgia,serif;letter-spacing:-.04em}\n#newsPanel .feedInner{padding:10px 24px 30px}\n#newsPanel h3{margin:18px 0 10px}\n#newsPanel p{margin:10px 0 14px}\n#newsPanel button{display:block;color:#115d4e;background:white;border-radius:12px;border:1px solid #c1d3cb;min-height:46px;padding:10px 14px;font-weight:625;margin:8px 0;width:100%;text-align:center;line-height:1.3}\n#newsPanel button.primaryFeed{background:#096351;color:white;border-color:#096351}\n#newsPanel button.dangerFeed{color:#8f2f25;border-color:#e1c0b9}\n#newsPanel button.textFeed,#newsPanel button.smallFeed{width:auto;border:none;background:transparent;margin:0;padding:7px 0;text-align:left;text-decoration:underline;text-underline-offset:3px}\n#newsPanel button.smallFeed{display:inline-block;padding:8px 14px;border:1px solid #c1d3cb;text-decoration:none}\n#newsPanel button:disabled{opacity:.66}#newsPanel #collectBox{margin:0 0 16px;padding:4px 14px 0;background:#edf5ef;border:1px solid #d5e0dc;border-radius:16px}#newsPanel #collectBox summary{cursor:pointer;line-height:1.35;min-height:44px;padding:11px 0;font-weight:600;font-size:.92rem;color:#175545}#newsPanel #collectBox .fine{line-height:1.45;color:#354d44;font-size:.94rem}#newsPanel #collectBox button:disabled{opacity:1;color:#3d574f;background:#d8e6e1;border-color:#b7cfc4}#newsPanel .feedHead{margin:4px 0;gap:8px}#newsPanel .feedHead .textFeed{flex-shrink:0;white-space:nowrap}#newsPanel .feedHead .fine{line-height:1.35}#newsPanel #collectBox details{margin-top:8px}\n#newsPanel details{border-top:1px solid #dce2db;margin-top:12px}\n#newsPanel .feedState:not(:empty),#newsPanel .emptyFeed{background:#e3f2eb;padding:12px 15px;border-radius:13px;font-size:.94rem;margin:10px 0}\n#newsPanel .feedState.bad{background:#fff0d6;color:#78351b}\n#newsPanel label{display:block;margin:10px 0;font-weight:600}\n#newsPanel input:not([type=checkbox]),#newsPanel textarea{padding:10px;margin:6px 0;display:block;width:100%;font-size:max(16px,1rem);background:#fff;border:1px solid #839c94;border-radius:10px}\n#newsPanel .optFeed{display:flex;gap:12px;min-height:44px;align-items:center}\n#newsPanel input[type=checkbox]{width:22px;height:22px;flex-shrink:0;accent-color:#096351}\n#newsPanel article{padding:16px;border:1px solid #c6d9d2;background:white;border-radius:16px;margin:8px 0 15px}\n#newsPanel article strong{font:normal 1.4rem/1.2 Georgia,serif;color:#164e45}\n#newsPanel .hintFeed{padding-left:12px;border-left:3px solid #aa792e}\n#newsPanel .linksFeed{display:flex;gap:0 20px;align-items:center;flex-wrap:wrap}\n#newsPanel a{display:inline-flex;align-items:center;font-weight:600}\n@media(max-width:620px),(max-height:460px){\n #newsPanel{width:100%;max-height:100%;height:100%;border-radius:0}\n #newsPanel .feedTop{padding:calc(6px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 6px calc(16px + env(safe-area-inset-left))}\n #newsPanel .feedInner{padding:10px calc(16px + env(safe-area-inset-right)) calc(26px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}\n #newsEntry{gap:9px;padding:10px 11px;font-size:.94rem}\n #newsEntry span{font-size:.87rem}\n}\n#newsPanel summary{list-style:none;padding-inline-start:0}\n#newsPanel summary::-webkit-details-marker{display:none}\n#newsPanel summary::before{content:'＋';color:#13604f;padding-right:6px}\n#newsPanel details[open]>summary::before{content:'−'}\n#newsPanel label input{max-width:100%}\n#newsPanel .linksFeed a{line-height:1.35}\n@media(max-height:540px){#newsPanel .feedInner{padding-top:2px}#newsPanel h3{margin:8px 0}#newsPanel .feedState{margin:6px 0;padding:7px 10px}#newsPanel article{padding:12px}}\n";
   document.querySelector("style").textContent+="#openVault{display:flex;width:100%;margin:-8px 0 18px;gap:8px;align-items:center;justify-content:space-between;background:#f1f3eb;border:1px solid #d5e0dc;border-radius:14px;min-height:48px;color:#0b5746;padding:10px 15px;text-align:left;font-size:.95rem}#openVault small{text-align:right;font-size:.84rem;max-width:60%;line-height:1.3}\n#openVault.alert small{color:#8f2f25}#newsPanel .panelBlock{margin:8px 0 18px;background:#eff4ed;padding:12px 14px;border-radius:14px}\n#newsPanel h3{line-height:1.28}#newsPanel .panelBlock p{margin:3px 0 9px}\n#newsPanel .panelBlock h3{margin:0 0 6px}\n#newsPanel .fine{font-size:.92rem;color:#425657}\n#newsPanel .feedInner{overflow-wrap:anywhere}\n#newsPanel .candidate{white-space:pre-wrap;max-height:30vh;overflow:auto;background:#fff;padding:8px 10px;border:1px solid #d6dfdb;border-radius:9px}\n#newsPanel .optFeed{padding:5px 0}\n#newsPanel input[type=checkbox]{width:22px;flex-shrink:0}\n#newsPanel #rescueCode{line-height:1.5;font:600 1.1rem/1.5 ui-monospace,monospace;text-align:left;overflow-wrap:normal;word-spacing:.35rem;background:#fff;border-radius:8px;padding:12px;user-select:all;-webkit-user-select:all}\n#newsPanel #headingFeed{font-size:clamp(1.3rem,6vw,1.7rem)}\n#newsPanel .feedState:empty{display:none}\n#newsPanel .feedTop{position:sticky;top:0}\n#newsPanel .syncStatus{color:#145142;margin:6px 0;font-weight:600}\n#newsPanel .choiceTitle{font-size:1.07rem;font-weight:700}\n#newsPanel .bad{color:#8c271c}#newsPanel .feedInner summary{cursor:pointer;min-height:46px;padding:10px 0}\n#newsPanel .feedInner summary button{margin:0}\n#newsPanel input[type=password]{font-family:system-ui,sans-serif}\n#newsPanel .choiceBtns{display:flex;flex-wrap:wrap;gap:5px}\n#newsPanel .choiceBtns button{flex:1;margin:2px 0}\n";
   document.body.replaceChildren(...Array.from(doc.body.childNodes).filter(n=>n.nodeName!=='SCRIPT'||n.id==='dataset'));
   const child=document.createElement('script');child.textContent=app;document.body.appendChild(child);
@@ -461,6 +461,7 @@ function startNews(key, flush,bytes,values,onEdit){
  }
  async function save(p){
    if(!p){
+     stopWatch();job=null;jobRead='';ownRequest='';jobChanged=false;signalMessage='';
      clearTimeout(timer);
      if(sync())await saveSync(null);
      cases=null;remoteHistory=[];syncError=''
@@ -573,7 +574,7 @@ function startNews(key, flush,bytes,values,onEdit){
    }
    await save({...p,rev:r.doc.rev,state:r.doc.state,feed:r.feed,checked:Date.now()});
    if(r.doc.state==='live')schedule(450);
-   resetStatus(r.doc.state==='paused'?'Collecte en pause pour tous.':'À jour sur cet appareil.');
+   resetStatus(r.doc.state==='paused'?'Collecte en pause pour tous.':'Dernier bulletin vérifié.');
  }
  
  const receipt=x=>x.day+(x.until?'@'+x.until:'');
@@ -607,18 +608,18 @@ function startNews(key, flush,bytes,values,onEdit){
    }).join('')+'</section>').join('')
  }
  function tokenBox(){
-   return '<h3>Accès à GitHub</h3><p>'+a(tokenURL,'Créer un jeton à permissions fines')+'</p><p>Choisis <b>Only select repositories</b>, uniquement <b>regards-sync</b>. Pour <b>Contents</b>, choisis <b>Read-only</b>. Ce niveau suffit pour recevoir les nouveautés. Pour partager tes repères, sélectionne plutôt Read and write pour Contents. Garde uniquement les métadonnées obligatoires en plus.</p><details><summary>Commander la pause depuis Regards</summary><p>Facultatif. Pour agir sur les deux appareils, choisis <b>Read and write</b> pour Contents du seul dépôt privé. Un tel jeton peut modifier tous les fichiers de ce dépôt. Regards écrit uniquement le réglage du flux. En lecture seule, demande la pause de la collecte à ChatGPT.</p></details><label>Jeton GitHub réservé à ce dépôt<input type="password" id="feedToken" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="github_pat_…"></label><label class="optFeed"><input id="feedWrite" type="checkbox">Autoriser les commandes globales en écriture</label><p class="fine">Le jeton est chiffré sur cet appareil. Quand il expire, utilise « Renouveler le jeton ». Il est envoyé exclusivement à l’API GitHub. Ne le colle jamais dans une conversation.</p>'+say('link','Vérifier et connecter','primaryFeed')
+   return '<h3>Accès à GitHub</h3><p>'+a(tokenURL,'Créer un jeton à permissions fines')+'</p><p>Choisis <b>Only select repositories</b>, uniquement <b>regards-sync</b>. Pour <b>Contents</b>, choisis <b>Read-only</b>. Ce niveau suffit pour recevoir les nouveautés. Pour demander une collecte ou partager tes repères, choisis Read and write pour Contents. Garde uniquement les métadonnées obligatoires en plus.</p><details><summary>Commander la pause depuis Regards</summary><p>Facultatif. Pour agir sur les deux appareils, choisis <b>Read and write</b> pour Contents du seul dépôt privé. Un tel jeton peut modifier tous les fichiers de ce dépôt. La case des commandes globales concerne la pause, la reprise et l’arrêt. Les demandes de collecte et le partage des repères sont indépendants. En lecture seule, demande la pause de la collecte à ChatGPT.</p></details><label>Jeton GitHub réservé à ce dépôt<input type="password" id="feedToken" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="github_pat_…"></label><label class="optFeed"><input id="feedWrite" type="checkbox">Autoriser les commandes globales en écriture</label><p class="fine">Le jeton est chiffré sur cet appareil. Quand il expire, utilise « Renouveler le jeton ». Il est envoyé exclusivement à l’API GitHub. Ne le colle jamais dans une conversation.</p>'+say('link','Vérifier et connecter','primaryFeed')
  }
  const eraseLocal=()=>'<details><summary>Effacer la copie locale de Regards</summary><p>Supprime de ce navigateur toutes les copies de la galerie, les notes, les épingles et l’association. Exporte tes choix avant cette opération. Le fichier original et les autres appareils restent intacts.</p>'+say('wipe','Effacer mes copies sur cet appareil','dangerFeed')+'</details>';
  function cleanup(){
-   return '<h3>Terminer la suppression</h3><p>Dans les tâches planifiées de ChatGPT, supprime « Regards · Nouveautés ». Les comptes rendus passés restent dans la conversation.</p><p>'+a('https://github.com/settings/personal-access-tokens','Révoquer le jeton dédié')+'</p><p>Git conserve les anciennes versions chiffrées. Pour retirer cet historique, supprime uniquement le dépôt privé <b>regards-sync</b> dans ses '+a(repository+'/settings','réglages GitHub')+'. Des délais de rétention peuvent s’appliquer.</p><p>Sur chaque appareil, utilise « Dissocier » si l’accès est encore présent. Supprime aussi les fichiers de jumelage, les secours et leurs clés, y compris les copies dans la corbeille. Les téléchargements et sauvegardes sont indépendants.</p>'+eraseLocal()
+   return '<h3>Terminer la suppression</h3><p>Dans les tâches de ChatGPT, supprime « Regards · Nouveautés » et « Regards · À la demande ». Les comptes rendus passés restent dans la conversation.</p><p>'+a('https://github.com/settings/personal-access-tokens','Révoquer le jeton dédié')+'</p><p>Git conserve les anciennes versions chiffrées. Pour retirer cet historique, supprime uniquement le dépôt privé <b>regards-sync</b> dans ses '+a(repository+'/settings','réglages GitHub')+'. Des délais de rétention peuvent s’appliquer.</p><p>Sur chaque appareil, utilise « Dissocier » si l’accès est encore présent. Supprime aussi les fichiers de jumelage, les secours et leurs clés, y compris les copies dans la corbeille. Les téléchargements et sauvegardes sont indépendants.</p>'+eraseLocal()
  }
  function setup(){
    if(!key)return '<h3>Ouvre une copie chiffrée</h3><p>Les nouveautés demandent une copie protégée. Exporte tes choix temporaires avant de rouvrir le lecteur.</p>';
    if(!pack)return '<h3>Un même fil sur tes appareils</h3><p>Retrouve les dernières productions et décisions repérées. Le partage de tes repères reste facultatif.</p>'+say('new','Configurer le premier appareil','primaryFeed')+say('receive','Associer le second appareil')+'<details><summary>Comment cela fonctionne</summary><p>Tes appareils déchiffrent les nouveautés transmises par ChatGPT via un dépôt GitHub privé. Le contenu envoyé est chiffré, les dates de transmission restent visibles par GitHub. Aucune connexion au dépôt avant ton accord.</p></details>'+say('cleanup','Arrêt et suppression','textFeed')+eraseLocal();
    if(!pack.rev)return '<h3>1 · Autoriser le destinataire</h3><p>Envoie uniquement cette demande à ChatGPT dans la conversation Regards. Elle contient une clé publique qui permet de chiffrer les nouveautés pour tes appareils.</p><textarea id="publicRequest" aria-label="Demande d’association sans secret" readonly rows="3" spellcheck="false">Activer mon flux Regards avec cette clé publique RSA-OAEP SHA-256 '+esc(pack.pub)+'</textarea>'+say('copy','Copier la demande','primaryFeed')+'<p class="fine">Après confirmation de ChatGPT, passe à la connexion. Si tu as déjà associé un autre appareil, utilise son fichier de jumelage à la place.</p>'+say('token','2 · Connecter ce lecteur')+say('forget','Annuler cette association','dangerFeed');
    const pause=pack.state==='paused';
-   return '<h3>Cet appareil</h3><p>'+ (pack.local?'Aucune vérification automatique.':'À l’ouverture et au retour dans Regards, les nouveautés sont vérifiées si le réseau est disponible.')+'</p>'+say('local',pack.local?'Reprendre ici':'Suspendre sur cet appareil')+say('send','Associer un autre appareil')+say('token','Renouveler le jeton','textFeed')+'<h3>Tous les appareils</h3><p>Les commandes globales agissent sur les prochaines collectes et se propagent à la prochaine connexion. Une tâche déjà lancée peut finir.</p>'+(pack.write?say(pause?'resume':'pause',pause?'Tout reprendre':'Tout suspendre partout','primaryFeed'):'<p>Pour tout suspendre depuis Regards, active les commandes globales. En lecture seule, demande à ChatGPT de suspendre la collecte.</p>')+say('control',pack.write?'Masquer les commandes globales':'Autoriser les commandes globales en écriture','textFeed')+'<p class="fine">Cette commande nécessite le droit Contents en écriture. La pause globale suspend aussi le partage des repères. La tâche ChatGPT reste programmée en cas de pause du flux. Elle vérifie son état. Pour arrêter aussi ces vérifications, suspends la tâche dans ChatGPT.</p><details><summary>Déconnexion et suppression</summary><p>Dissocier retire de la copie active les nouveautés, les clés du flux et le jeton. Les copies antérieures et les secours sont indépendants. Tes notes sont conservées. Pense au jumelage avant de retirer ton dernier appareil.</p>'+say('forget','Dissocier cet appareil','dangerFeed')+(pack.write?'<p>Vider arrête les futures collectes et retire les nouveautés du flux courant. Vide d’abord les repères distants si tu les partages. Les anciennes versions chiffrées restent dans Git et les appareils hors ligne gardent leur copie.</p>'+say('erase','Vider le flux et arrêter partout','dangerFeed'):'')+say('cleanup','Guide de suppression complète','textFeed')+'</details>'+eraseLocal()
+   return '<h3>Cet appareil</h3><p>'+ (pack.local?'Aucune vérification automatique.':'À l’ouverture et au retour dans Regards, les nouveautés sont vérifiées si le réseau est disponible.')+'</p>'+say('local',pack.local?'Reprendre ici':'Suspendre sur cet appareil')+say('send','Associer un autre appareil')+say('token','Renouveler le jeton','textFeed')+'<h3>Tous les appareils</h3><p>Les commandes globales agissent sur la collecte de 20 h et les prochaines demandes et se propagent à la prochaine connexion. Une tâche déjà lancée peut finir.</p>'+(pack.write?say(pause?'resume':'pause',pause?'Tout reprendre':'Tout suspendre partout','primaryFeed'):'<p>Pour tout suspendre depuis Regards, active les commandes globales. En lecture seule, demande à ChatGPT de suspendre la collecte.</p>')+say('control',pack.write?'Masquer les commandes globales':'Autoriser les commandes globales en écriture','textFeed')+'<p class="fine">Cette commande nécessite le droit Contents en écriture. La pause globale suspend aussi le partage des repères. Pour arrêter aussi les vérifications de l’état du flux, suspends « Regards · Nouveautés » et « Regards · À la demande » dans les tâches ChatGPT.</p><details><summary>Déconnexion et suppression</summary><p>Dissocier retire de la copie active les nouveautés, les clés du flux et le jeton. Les copies antérieures et les secours sont indépendants. Tes notes sont conservées. Pense au jumelage avant de retirer ton dernier appareil.</p>'+say('forget','Dissocier cet appareil','dangerFeed')+(pack.write?'<p>Vider arrête les futures collectes et retire les nouveautés du flux courant. Vide d’abord les repères distants si tu les partages. Les anciennes versions chiffrées restent dans Git et les appareils hors ligne gardent leur copie.</p>'+say('erase','Vider le flux et arrêter partout','dangerFeed'):'')+say('cleanup','Guide de suppression complète','textFeed')+'</details>'+eraseLocal()
  }
 let rescue=null;
  const warnBackup='Le fichier et la clé réunis donnent accès à ta sauvegarde. Garde-les séparément. Ne les envoie ni à ChatGPT ni à GitHub.';
@@ -825,7 +826,8 @@ function mergeChoices(base, local, remote) {
    const f=await gh(p.token,'/contents/flux.json?ref=main');
    const d=decode(bin(f.content));
    req(f.path==='flux.json'&&d.v===1&&d.rev>=p.rev&&d.key===p.pub,'Vérifie le jumelage avant tout partage.');
-   req(d.state==='live'||purge&&d.state==='paused','Collecte en pause. Reprends-la pour partager tes repères.')
+   req(d.state==='live'||purge&&d.state==='paused','Collecte en pause. Actualise les nouveautés pour vérifier son état.');
+   return d.since
  }
  async function sendNotes(p,r,d){
    const content=await wrapNotes(p,d);
@@ -972,6 +974,130 @@ function mergeChoices(base, local, remote) {
  }
 
 
+ // Les signaux et les réponses sont indépendants du contenu chiffré.
+ const ttl=20*60*1000;
+ let job=null,jobTimer,jobEpoch=0,jobRead='',jobChanged=false,ownRequest='',signalMessage='';
+ const jobStamp=t=>new Date(t).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ const connected=()=>!!(pack?.rev&&pack.state==='live'&&!pack.local&&!conflict&&key);
+ const panelLive=()=>connected()&&modal&&activeTab==='news'&&document.visibilityState==='visible'&&navigator.onLine;
+ const pending=()=>job?.status==='pending'&&Date.now()-Date.parse(job.at)<ttl;
+ function stopWatch(){clearTimeout(jobTimer);jobEpoch++}
+ function jobText(){
+   if(!navigator.onLine)return 'Hors connexion. Tu peux relire les bulletins enregistrés.';
+   if(signalMessage)return signalMessage;
+   if(!job)return 'Lance une collecte avec ChatGPT sans attendre celle de 20 h.';
+   const when=jobStamp(job.at);
+   if(pending())return (job.id===ownRequest?'Demande envoyée le ':'Demande déjà en cours depuis le ')+when+'. Tu peux fermer Regards et revenir dans quelques minutes.';
+   if(job.status==='pending')return 'Demande du '+when+' sans confirmation. Vérifie la tâche « Regards · À la demande » dans ChatGPT avant de réessayer.';
+   const label={empty:'Aucune nouveauté à ajouter',done:jobRead===job.id?(jobChanged?'Nouveau bulletin reçu':'Collecte terminée, bulletin déjà à jour'):'Nouveau bulletin disponible. Utilise « Actualiser » pour le lire',partial:'Vérification incomplète. Réessaie plus tard',error:'Collecte interrompue. Réessaie plus tard'};
+   return label[job.status]+' · '+when+'.'
+ }
+ function jobPanel(){
+   if(!connected())return '';
+   return '<div id="collectBox">'+say('collect','Rechercher des nouveautés','primaryFeed')+'<div role="status" id="collectState" class="fine"></div><details><summary>Que font les deux boutons ?</summary><p>« Actualiser » lit le dernier bulletin chiffré. « Rechercher des nouveautés » demande une collecte à ChatGPT. Le résultat apparaît ici dès réception.</p><p>Seuls un identifiant aléatoire et l’heure sont transmis avec la demande au dépôt privé. GitHub conserve son historique. Le droit Contents en écriture déjà utilisé pour les repères suffit.</p><p>Pour désactiver la collecte à la demande, suspends « Regards · À la demande » dans ChatGPT. Laisse la demande de fusion privée ouverte, sans la fusionner.</p></details></div>'
+ }
+ function paintJob(){
+   const b=modal?.querySelector('[data-feed="collect"]'),target=modal?.querySelector('#collectState');
+   if(!b||!target)return;
+   b.disabled=busy||!connected()||pending()||!navigator.onLine;
+   b.textContent=pending()?'Réponse en attente':'Rechercher des nouveautés';
+   const message=jobText();if(target.textContent!==message)target.textContent=message
+ }
+ async function controlFile(p,ask){
+   const path=ask?'demande.json':'etat.json',branch=ask?'regards-signal':'regards-relais';
+   const f=await gh(p.token,'/contents/'+path+'?ref='+branch);
+   req(f.type==='file'&&f.path===path&&f.encoding==='base64'&&f.content.length<800&&/^[a-f0-9]{40}$/.test(f.sha));
+   const obj=decode(bin(f.content));
+   const fields=ask?(obj.probe===true?'at,id,probe,v':'at,id,v'):'at,id,status,v';
+   req(obj.v===1&&Object.keys(obj).sort().join(',')===fields&&typeof obj.id==='string'&&typeof obj.at==='string');
+   if(!obj.id)req(!obj.at&&(ask?!obj.probe:obj.status==='idle'));
+   else{
+     req(/^[0-9a-f]{32}$/.test(obj.id)&&/^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z$/.test(obj.at)&&Number.isFinite(Date.parse(obj.at))&&Date.parse(obj.at)<=Date.now()+120000,'Heure de la demande incohérente. Vérifie la date de cet appareil.');
+     req(ask||['done','empty','partial','error','probe'].includes(obj.status))
+   }
+   return {obj,sha:f.sha}
+ }
+ async function readJob(p){
+   const [{obj:d,sha},{obj:a}]=await Promise.all([controlFile(p,true),controlFile(p,false)]);
+   if(!d.id||d.probe)return {sha,entry:null};
+   if(d.id===a.id){
+     req(a.status!=='probe'&&Date.parse(a.at)>=Date.parse(d.at)-120000);
+     return {sha,entry:a}
+   }
+   return {sha,entry:{...d,status:'pending'}}
+ }
+ function watchJob(delay=0){
+   stopWatch();paintJob();
+   if(!panelLive())return;
+   const epoch=jobEpoch;
+   jobTimer=setTimeout(async()=>{
+     if(epoch!==jobEpoch||!panelLive())return;
+     if(busy){watchJob(3000);return}
+     const p=pack;
+     try{
+       await verifyRepo(p);
+       const {entry}=await readJob(p);
+       if(epoch!==jobEpoch||!panelLive())return;
+       if(p!==pack||busy){watchJob(3000);return}
+       if(pending()&&(!entry||entry.id!==job.id&&Date.parse(entry.at)<=Date.parse(job.at))){watchJob(15000);return}
+       job=entry;signalMessage='';
+       if(job?.status==='done'&&jobRead!==job.id){
+         const id=job.id,before=p.feed[0]&&receipt(p.feed[0]);
+         await work(async()=>{
+           await refresh();
+           if(connected()){
+             jobRead=id;jobChanged=!!pack.feed[0]&&receipt(pack.feed[0])!==before;
+             resetStatus('')
+           }
+         },true);
+         return
+       }
+     }catch{
+       if(epoch!==jobEpoch||!panelLive())return;
+       if(p!==pack||busy){watchJob(3000);return}
+       signalMessage=pending()?'Demande envoyée. Réponse momentanément inaccessible.':'État de la demande inaccessible. Utilise « Actualiser » pour vérifier la connexion.'
+     }
+     paintJob();
+     if(pending())watchJob(Math.min(20000,Math.max(500,ttl+Date.parse(job.at)-Date.now()+50)))
+   },delay)
+ }
+ async function requestScan(){
+   req(panelLive(),'Ouvre les nouveautés en ligne et vérifie que la collecte est active.');
+   const p=pack;
+   stopWatch();signalMessage='Vérification de la dernière demande…';resetStatus('');paintJob();
+   try{
+     await verifyRepo(p);
+     const {sha,entry}=await readJob(p);
+     job=entry;signalMessage='';
+     if(pending())return;
+     if(job&&Date.now()-Date.parse(job.at)<15000)fail('Une réponse vient d’arriver. Patiente quelques secondes avant une nouvelle demande.');
+     const since=await checkFeed(p);
+     req(unchanged()&&current===localStorage.getItem(storeKey),'Autre fenêtre modifiée. Rouvre Regards.');
+     req(p===pack&&panelLive()&&Date.parse(since)<=Date.now(),'Demande annulée. Actualise les nouveautés.');
+     const d={v:1,id:hex(rand(16)),at:new Date().toISOString()};
+     ownRequest=d.id;signalMessage='Envoi de la demande…';paintJob();
+     try{
+       await gh(p.token,'/contents/demande.json',{branch:'regards-signal',sha,content:b64(json(d)),message:'Demander une collecte'});
+       job={...d,status:'pending'};
+     }catch(e){
+       let remoteJob;
+       try{remoteJob=(await controlFile(p,true)).obj}catch{}
+       if(!remoteJob||remoteJob.id!==d.id){
+         if(remoteJob&&!remoteJob.probe&&remoteJob.id&&remoteJob.id!==entry?.id){
+           job={...remoteJob,status:'pending'};return
+         }
+         if(e.message.startsWith('Accès refusé'))fail('Écriture refusée ou limite GitHub atteinte. Vérifie le droit Contents en écriture sur le seul dépôt privé.');
+         fail('Envoi non confirmé. Utilise « Actualiser » avant de réessayer.')
+       }
+       job={...d,status:'pending'}
+     }
+   }finally{
+     signalMessage='';watchJob(2000)
+   }
+ }
+ const revisitJob=()=>watchJob();
+ document.addEventListener('visibilitychange',revisitJob);window.addEventListener('online',revisitJob);window.addEventListener('offline',revisitJob);
+
  function panel(){
    if(conflict)return '<p>La copie locale a changé ou est illisible. Rouvre le lecteur sans effacer tes notes.</p>';
    if(activeTab==='cleanup')return cleanup();
@@ -980,20 +1106,27 @@ function mergeChoices(base, local, remote) {
    if(activeTab==='token')return tokenBox();
    if(activeTab==='send')return '<h3>Nouvel appareil</h3><p>En une seule fois, transfère ta galerie, tes choix et le jumelage. Dans le secours, coche « Inclure le jumelage et le jeton GitHub ». Sur le nouvel appareil, choisis « Restaurer un secours ou un transfert » et crée son propre mot de passe.</p>'+say('kit','Préparer le transfert','primaryFeed')+'<details><summary>Déjà une copie sur l’autre appareil ?</summary><p>Pour conserver ses choix et associer uniquement les nouveautés, envoie un jumelage classique.</p><p>Le fichier de jumelage contient la clé du flux et le jeton, protégés par le mot de passe Regards de cet appareil. Il ne contient pas tes projets ni tes notes.</p><p>Transmets-le uniquement à ton autre appareil, par AirDrop. Dans le lecteur sur cet appareil, ouvre ta copie chiffrée puis choisis « Nouveautés » et « Associer le second appareil ».</p>'+say('download','Enregistrer le jumelage chiffré','primaryFeed')+'<p class="fine">Après association, efface le fichier des deux appareils. Ne le dépose pas sur GitHub ou dans ChatGPT.</p></details>';
    if(activeTab==='receive')return '<h3>Recevoir le jumelage</h3><p>Un fichier de secours avec sa clé ? Utilise « Restaurer un secours ou un transfert » sur l’écran de déverrouillage. Ici, choisis uniquement un fichier Regards-jumelage.json.</p><p>Depuis le premier appareil, ouvre Nouveautés puis Réglages et « Associer un autre appareil ». Transmets le fichier par AirDrop.</p><label>Fichier de jumelage chiffré<input type="file" id="pairFile"></label><label>Mot de passe Regards du premier appareil<input type="password" id="pairPass" autocomplete="off"></label>'+say('import','Vérifier et associer','primaryFeed');
-   return '<div class="feedHead"><span class="fine">'+(pack.checked?'Vérifié le '+esc(new Date(pack.checked).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'')+'</span>'+say(pack.local?'local':'refresh',pack.local?'Reprendre ici':'Actualiser','textFeed')+'</div>'+feedHtml()
+   return '<div class="feedHead"><span class="fine">'+(pack.checked?'Vérifié le '+esc(new Date(pack.checked).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'')+'</span>'+say(pack.local?'local':'refresh',pack.local?'Reprendre ici':'Actualiser','textFeed')+'</div>'+jobPanel()+feedHtml()
  }
- function draw(){
-   paint();if(!modal)return;
+ function draw(keep=false){
+   stopWatch();paint();if(!modal)return;
+   const top=modal.scrollTop,last=modal.querySelector(':focus')?.dataset.feed,expanded=modal.querySelector('#collectBox details')?.open;
    const news=pack?.rev>0;
    modal.innerHTML='<div class="feedTop"><h2 id="headingFeed">'+(activeTab==='news'?'Nouveautés':activeTab==='kit'?'Secours':activeTab==='history'?'Versions':'Réglages')+'</h2>'+say('close','Fermer','textFeed')+'</div><div class="feedInner">'+(news&&activeTab==='news'?say('settings','Réglages et pause','smallFeed'):activeTab==='settings'?(news?say('news','Retour aux nouveautés','textFeed'):''):say('settings','Retour aux réglages','textFeed'))+'<div class="feedState" role="status"></div><div id="feedBody">'+panel()+'</div></div>';
-   paintStatus();modal.scrollTop=0;modal.querySelector('button').focus({preventScroll:true})
+   paintStatus();
+   if(keep&&expanded&&modal.querySelector('#collectBox details'))modal.querySelector('#collectBox details').open=true;
+   modal.scrollTop=keep?top:0;
+   const focus=keep&&last&&Array.from(modal.querySelectorAll('button')).find(el=>el.dataset.feed===last&&!el.disabled);
+   (focus||modal.querySelector('button')).focus({preventScroll:true});
+   if(panelLive())watchJob(pending()?18000:0)
  }
  function paintStatus(){
    if(!modal)return;
    const el=modal.querySelector('.feedState');
    el.textContent=busy?'Vérification en cours…':error||status||(pack?.local?'Suspendu ici.':pack?.state==='paused'?'Collecte en pause.':'');
    el.classList.toggle('bad',!!error&&!busy);
-   modal.querySelectorAll('button').forEach(b=>b.disabled=busy&&(b.dataset.feed!=='close'||['password','kit','history','rep','resolve','settings'].includes(activeTab)))
+   modal.querySelectorAll('button').forEach(b=>b.disabled=busy&&(b.dataset.feed!=='close'||['password','kit','history','rep','resolve','settings'].includes(activeTab)));
+   paintJob()
  }
  function show(settings=false){
    if(!busy&&!conflict){status='';if(settings)error=''}
@@ -1007,19 +1140,19 @@ function mergeChoices(base, local, remote) {
  }
  function closePanel(){
    if(busy&&['password','kit','history','rep','resolve','settings'].includes(activeTab))return;
-   rescue=null;if(!modal)return;modal.remove();modal=null;if(sendPending)schedule(800);
+   rescue=null;if(!modal)return;stopWatch();jobChanged=false;modal.remove();modal=null;if(sendPending)schedule(800);
    document.documentElement.classList.remove('newsOpen');if(focusBack?.isConnected)focusBack.focus({preventScroll:true});
    if(!busy&&pack?.feed?.length&&activeTab==='news'&&pack.seen<receipt(pack.feed[0]))work(()=>save({...pack,seen:receipt(pack.feed[0])}))
  }
 
- async function work(fn){
+ async function work(fn,keep=false){
    if(busy)return;
    busy=true;error='';paintStatus();
    try{await fn()}catch(e){
      error=e.name==='Error'&&/^[A-ZÉÀ]/.test(e.message)?e.message:'Connexion interrompue ou données illisibles. Copie précédente conservée.';
-     if(modal&&!conflict){modal.scrollTop=0;return}
-   }finally{busy=false;paintStatus();paint()}
-   draw()
+     if(modal&&!conflict){if(!keep)modal.scrollTop=0;return}
+   }finally{busy=false;paintStatus();paint();if(error&&pending()&&panelLive())watchJob(5000)}
+   draw(keep)
  }
  function downloadFile(obj,filename='Regards-jumelage.json'){
    const el=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:'application/json'}));
@@ -1084,6 +1217,7 @@ function mergeChoices(base, local, remote) {
      downloadFile({v:1,salt:JSON.parse(existing)[0],box:await seal(key,'feed.transfer.v1',json({v,pub,secret,repo,token,write}))});
      resetStatus('Fichier préparé. Garde-le privé.')
    }
+   if(id==='collect')return requestScan();
    if(id==='refresh')await refresh();
    if(id==='local'){
      await save({...pack,local:!pack.local});resetStatus(pack.local?'Synchronisation suspendue ici.':'Synchronisation reprise ici.');
