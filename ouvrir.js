@@ -2,6 +2,7 @@
 (()=>{
  const $=s=>document.querySelector(s),baseKey='regards-reader-encrypted-01', te=new TextEncoder(),td=new TextDecoder();
  const approved='21774ba97c22dda7986ce7fc62efddc1785dd78689777da7cd8ea94a8e1496da';
+ const readerVersion=$('#readerVersion').textContent,readerArt=$('#vista').src;
  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const installed=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
  const issue=msg=>{if($('#error'))$('#error').textContent=msg};
@@ -357,7 +358,28 @@ function ouvrirPistes({mode, readLocal, writeLocal}) {
   document.querySelector("style").textContent+="#openVault{display:flex;width:100%;margin:-8px 0 18px;gap:8px;align-items:center;justify-content:space-between;background:#f1f3eb;border:1px solid #d5e0dc;border-radius:14px;min-height:48px;color:#0b5746;padding:10px 15px;text-align:left;font-size:.95rem}#openVault small{text-align:right;font-size:.84rem;max-width:60%;line-height:1.3}\n#openVault.alert small{color:#8f2f25}#newsPanel .panelBlock{margin:8px 0 18px;background:#eff4ed;padding:12px 14px;border-radius:14px}\n#newsPanel h3{line-height:1.28}#newsPanel .panelBlock p{margin:3px 0 9px}\n#newsPanel .panelBlock h3{margin:0 0 6px}\n#newsPanel .fine{font-size:.92rem;color:#425657}\n#newsPanel .feedInner{overflow-wrap:anywhere}\n#newsPanel .candidate{white-space:pre-wrap;max-height:30vh;overflow:auto;background:#fff;padding:8px 10px;border:1px solid #d6dfdb;border-radius:9px}\n#newsPanel .optFeed{padding:5px 0}\n#newsPanel input[type=checkbox]{width:22px;flex-shrink:0}\n#newsPanel #rescueCode{line-height:1.5;font:600 1.1rem/1.5 ui-monospace,monospace;text-align:left;overflow-wrap:normal;word-spacing:.35rem;background:#fff;border-radius:8px;padding:12px;user-select:all;-webkit-user-select:all}\n#newsPanel #headingFeed{font-size:clamp(1.3rem,6vw,1.7rem)}\n#newsPanel .feedState:empty{display:none}\n#newsPanel .feedTop{position:sticky;top:0}\n#newsPanel .syncStatus{color:#145142;margin:6px 0;font-weight:600}\n#newsPanel .choiceTitle{font-size:1.07rem;font-weight:700}\n#newsPanel .bad{color:#8c271c}#newsPanel .feedInner summary{cursor:pointer;min-height:46px;padding:10px 0}\n#newsPanel .feedInner summary button{margin:0}\n#newsPanel input[type=password]{font-family:system-ui,sans-serif}\n#newsPanel .choiceBtns{display:flex;flex-wrap:wrap;gap:5px}\n#newsPanel .choiceBtns button{flex:1;margin:2px 0}\n";
   document.body.replaceChildren(...Array.from(doc.body.childNodes).filter(n=>n.nodeName!=='SCRIPT'||n.id==='dataset'));
   const child=document.createElement('script');child.textContent=app;document.body.appendChild(child);
+  // Les repères restent hors du contenu chargé et des commandes du projet.
+  const signature=document.createElement('style');
+  signature.textContent=`
+    .rgEdition{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:0 0 12px;box-sizing:border-box;font:650 14px/1.35 -apple-system,system-ui,sans-serif;color:#103c30}
+    .rgEdition:before{content:'';display:block;width:74px;height:36px;border-radius:50%;transform:rotate(-12deg);background:center/cover url("${readerArt}")}
+    .rgEdition span{padding:5px 10px;background:#103c30;color:#f6fff4;border-radius:6px;white-space:nowrap}
+    @media(prefers-reduced-motion:no-preference){.rgEdition:before{animation:rgLight .18s ease-out}@keyframes rgLight{from{filter:brightness(1.22)}}}
+  `;
+  document.head.append(signature);
+  function editionMark(host,target){
+    if(!host||!target||target===host||!host.contains(target)||host.querySelector('.rgEdition'))return;
+    const mark=document.createElement('div'),label=document.createElement('span');
+    mark.className='rgEdition';label.textContent=readerVersion;mark.append(label);target.before(mark)
+  }
+  function markProject(){
+    const sheet=$('#sheet');
+    if(sheet?.querySelector('[data-record]'))editionMark(sheet,sheet.querySelector('h1,h2')||sheet.querySelector('[data-record]')?.parentElement)
+  }
+  if($('#sheet'))new MutationObserver(markProject).observe($('#sheet'),{childList:true});
+  markProject();
   function insertLock(){
+   editionMark($('#main'),$('#main .opening')||$('#main h1')||$('#main .journal'));
    const footer=$('.foot');if(!footer||!key||$('#lockReader'))return;
    const b=document.createElement('button');b.id='lockReader';b.textContent='Verrouiller';
    b.onclick=async()=>{await pending;if(unsafe)return warning();if(confirm('Verrouiller Regards ? Les brouillons non enregistrés seront perdus.'))location.reload()};
