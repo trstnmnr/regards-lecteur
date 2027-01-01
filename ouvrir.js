@@ -373,6 +373,7 @@ function ouvrirPistes({mode, readLocal, writeLocal}) {
     @media(prefers-reduced-motion:no-preference){.rgEdition:before{animation:rgLight .18s ease-out}@keyframes rgLight{from{filter:brightness(1.22)}}}
   `;
   signature.textContent+="#rgHome,#newsPanel,.rgJump{font:normal 1rem/1.42 -apple-system,system-ui,sans-serif;color:#153a32;overflow-wrap:anywhere;min-width:0}\n#rgHome *,#newsPanel *,.rgJump *{box-sizing:border-box;min-width:0}\n#rgHome{margin:0 0 18px;container-type:inline-size}\n#rgHome .rgLine,.rgJump,#newsPanel .rgActions,#newsPanel .rgTools{display:flex;align-items:stretch;gap:7px;flex-wrap:wrap}\n#rgHome button,.rgJump button{border:1px solid #b6cfc1;border-radius:11px;background:#fffefa;color:#104c3f;font:620 .94rem/1.25 -apple-system,system-ui,sans-serif;min-height:46px;white-space:normal;margin:0;padding:10px 12px;cursor:pointer}\n#rgHome #openVault{width:auto;display:block;font-size:.9rem}\n#rgHome .rgFind{flex:1 1 9rem;background:#103c30;border-color:#103c30;color:white}\n#rgHome #newsEntry{display:flex;align-items:center;text-align:left;padding:11px 12px;margin:4px 0;gap:10px}\n#rgHome #newsEntry[hidden]{display:none}\n#rgHome #newsEntry.new{background:#e0f1e7;border-color:#91b9a8}\n#rgHome #newsEntry strong{max-width:42%;font:650 .94rem/1.25 system-ui}\n#rgHome #newsEntry span{font-size:.91rem;text-align:left}\n#rgResume .rgTag,#rgSignal,#newsPanel #rgCount,#newsPanel .rgStatus{font-size:.87rem;line-height:1.35;color:#375b50;margin:7px 0}\n#rgHome #rgSignal.rgWarn{color:#923c21;font-weight:600}\n#rgHome .rgPins{display:flex;gap:6px;flex-wrap:wrap}\n#rgHome .rgPins button{padding:7px 10px;text-align:left;background:#faf2da;border-color:#dcc99b;color:#533d14}\n@container(min-width:620px){#rgHome{display:grid;grid-template-columns:1fr 1fr;gap:5px 20px;align-items:center}#rgHome .rgLine{grid-area:1/1}#rgHome #rgResume{grid-area:2/1/4/3}#rgHome #newsEntry{grid-area:1/2}#rgHome #rgSignal{grid-area:4/1/5/3}}\n.rgWhy{display:block;font:normal .92rem/1.35 system-ui;letter-spacing:0;text-transform:none;margin:4px auto 0;color:inherit}\n.rgJump{margin:8px 0 12px}.rgJump>div{flex-basis:100%;font-size:.93rem}.rgJump button{background:#e5f2ea}\n#newsPanel{width:min(100%,42rem);max-width:100%;box-sizing:border-box;max-height:92vh;max-height:92dvh;scroll-padding-top:86px}\n#newsPanel .feedTop h2{font-size:1.57rem;margin:0;line-height:1.15}\n#newsPanel .feedInner{padding-top:6px}\n#newsPanel button,#newsPanel a,#newsPanel summary{cursor:pointer;touch-action:manipulation;min-height:44px;white-space:normal;line-height:1.3}\n#newsPanel button{font:620 .94rem/1.3 system-ui;padding:9px 12px}\n#newsPanel summary{display:block;padding:12px 0;color:#175345;font-weight:630}\n#newsPanel button:disabled{cursor:default;opacity:1;background:#ebefed;color:#50615a;border-color:#d5e0dc}\n#newsPanel a{color:#0b5a4b;max-width:100%;text-decoration:underline;text-underline-offset:3px}\n#newsPanel .feedInner button.textFeed{font-size:.9rem}\n#newsPanel .rgTools button,#newsPanel .rgActions button{margin:0;flex:1 1 7rem;min-width:0;padding:8px 6px}\n#newsPanel .rgTools button{background:#edf5ef}\n#newsPanel .rgTools button:disabled{background:#eee}\n#newsPanel .rgActions .rgPin{flex:0 1 auto}\n#newsPanel #collectBox{padding:0 0 8px;background:none;border:none;border-bottom:1px solid #c9dcd1;border-radius:0;margin:0}\n#newsPanel #collectState:empty{display:none}\n#newsPanel #collectState:not(:empty){padding:9px 0 2px;font-size:.93rem}\n#newsPanel .rgStatus{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 5px}\n#newsPanel .rgDay h3{font-size:1rem;margin:14px 0 7px}\n#newsPanel .rgDay article{background:white;border-radius:14px;padding:14px;margin:0 0 10px}\n#newsPanel .rgDay strong{display:block;font:normal 1.45rem/1.18 Georgia,serif;margin:5px 0;color:#103c30}\n#newsPanel .rgDay small,#newsPanel .rgItem small{display:block;font:640 .86rem/1.35 system-ui;color:#255b4a}\n#newsPanel .rgDay p{margin:8px 0 12px}\n#newsPanel .rgDay .hintFeed{margin:14px 0 0;font-size:.94rem}\n#newsPanel .rgDay .rgChoice{font-size:.93rem;color:#174e3d;background:#ebf5ee;padding:7px}\n#newsPanel .rgChips{display:flex;flex-wrap:wrap;gap:5px}\n#newsPanel .rgChips button{margin:0;border-radius:10px;padding:6px 9px;width:auto;font-size:.91rem}\n#newsPanel .rgChips [aria-pressed=true]{background:#103c30;color:white;border-color:#103c30;text-decoration:underline;text-underline-offset:4px}\n#newsPanel .rgResult{display:flex;gap:10px;align-items:center;border-top:1px solid #d7e3db;padding:9px 0}\n#newsPanel button.rgItem{color:#153a32;flex:1;text-align:left;display:grid;gap:5px;font:normal .92rem/1.35 system-ui;margin:0;background:transparent;border:0;padding:6px 1px}\n#newsPanel .rgItem b{font:normal 1.24rem/1.2 Georgia,serif}\n#newsPanel .rgExcerpt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#newsPanel .rgResult .rgPin{width:auto;max-width:34%;font-size:.88rem;padding:8px}\n#newsPanel #rgTerm{padding:12px;margin:5px 0 12px}\n#newsPanel #rgCount{margin:12px 0}\n#newsPanel .rgSet{padding:12px;background:#e7f1eb;border-radius:15px;margin:5px 0 14px}\n#newsPanel .rgSet h3{margin:0;font-size:1.05rem}\n#newsPanel .rgSet p{margin:6px 0}\n#newsPanel .rgSet button.textFeed{width:100%;text-align:left}\n#newsPanel .rgSet .fine{font-size:.91rem}\n#newsPanel #rgNotice{position:sticky;top:calc(70px + env(safe-area-inset-top));z-index:1}\n#newsPanel #rgNotice.bad{background:#fff1dd}\n#newsPanel :focus-visible,#rgHome :focus-visible,.rgJump button:focus-visible{outline:3px solid #ab5700;outline-offset:2px}\n@media(max-width:620px),(max-height:460px){#newsPanel{width:100%;height:100%;max-height:100%;height:100dvh;max-height:100dvh;border-radius:0}#newsPanel .feedTop{min-height:54px}#newsPanel .feedTop h2{font-size:1.4rem}#newsPanel .rgDay article{padding:12px}#newsPanel .rgChips button{font-size:.85rem;padding:4px 6px;flex:1 0 auto}}\n@media(max-height:440px) and (min-width:500px){#newsPanel .feedInner{padding-top:0}#newsPanel .rgStatus{margin:0}#newsPanel .rgTopline{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px;align-items:center}#newsPanel .rgDay h3{margin:6px 0}#newsPanel .rgFindTools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}#newsPanel #rgTerm{width:36%}#newsPanel #rgCount{margin:0}}\n@media(prefers-reduced-motion:reduce){#newsPanel *{transition:none;animation:none}}\n#newsPanel .rgActions .rgPin{width:auto;max-width:100%}\n#newsPanel .rgActions button{flex:1 1 8rem}\n#newsPanel .feedTop button:focus:not(:focus-visible){outline:0}\n.rgWhy{pointer-events:none}\n#newsPanel .rgTools button{font-size:.92rem;padding:8px}\n#newsPanel .rgResult .rgItem:after{content:'Ouvrir le projet ›';font:600 .87rem/1.35 system-ui;color:#096351}\n#newsPanel .rgTools [data-feed=collect]{background:#e7f2ed;color:#104c3f}\n#newsPanel .rgTools [data-feed=refresh]{background:white;color:#104c3f}\n#newsPanel .rgTools [data-feed]:disabled{color:#53615c;background:#efefef}\n#newsPanel .rgTools [data-feed=collect]:not(:disabled):hover{border-color:#096351}\n#newsPanel .rgChipLabel{color:#395445}\n#newsPanel .rgFindTools input::placeholder{color:#54665f;opacity:1}\n@media(max-height:440px) and (min-width:500px){#newsPanel #rgTerm{width:44%}}\n@media(min-width:800px){#newsPanel .rgDay article{padding:18px 22px}#newsPanel .rgResult{padding:12px 6px}}\n\n";
+  signature.textContent+='html,body{overscroll-behavior-y:contain}.rgEdition #lockReader{box-sizing:border-box;min-height:44px;background:transparent;color:#103c30;border:1px solid #96b8a7;border-radius:10px;padding:7px 9px;font:600 .92rem/1.2 system-ui;cursor:pointer}.rgEdition #lockReader:focus-visible{outline:3px solid #994f14;outline-offset:2px}.rgEdition{flex-wrap:wrap}.rgEdition:before{width:clamp(46px,16vw,74px);flex-shrink:1}.rgEdition span{margin-left:auto}.rgEdition #lockReader:hover{background:#e3f2ea}';
   document.head.append(signature);
   function editionMark(host,target){
     if(!host||!target||target===host||!host.contains(target)||host.querySelector('.rgEdition'))return;
@@ -387,9 +388,9 @@ function ouvrirPistes({mode, readLocal, writeLocal}) {
   markProject();
   function insertLock(){
    editionMark($('#main'),$('#main .opening')||$('#main h1')||$('#main .journal'));
-   const footer=$('.foot');if(!footer||!key||$('#lockReader'))return;
-   const b=document.createElement('button');b.id='lockReader';b.textContent='Verrouiller';
-   b.onclick=async()=>{await pending;if(unsafe)return warning();if(confirm('Verrouiller Regards ? Les brouillons non enregistrés seront perdus.'))location.reload()};
+   const footer=$('#main .rgEdition')||$('.foot');if(!footer||!key||$('#lockReader'))return;
+   const b=document.createElement('button');b.id='lockReader';b.type='button';b.textContent='Verrouiller';b.setAttribute('aria-label','Verrouiller Regards dans cette fenêtre');
+   b.onclick=async()=>{await pending;if(unsafe)return warning();if(confirm('Verrouiller cette fenêtre de Regards ? Les brouillons non enregistrés seront perdus. Les autres fenêtres resteront ouvertes.'))location.reload()};
    footer.append(b)
   }
   new MutationObserver(insertLock).observe($('#main'),{childList:true});
@@ -447,14 +448,14 @@ function ouvrirPistes({mode, readLocal, writeLocal}) {
  }
  async function open(e){
   e.preventDefault();issue('');
-  const button=$('#unlock button');button.disabled=true;button.textContent='Ouverture…';
+  const button=$('#unlock button[type=submit]');if(button.disabled)return;button.disabled=true;$('#password').removeAttribute('aria-invalid');button.textContent='Ouverture…';
   try{
    const [salt,box]=JSON.parse(existing),key=await derive($('#password').value,bin(salt));
    const b=await read(key,'document',box);await check(b);
    notes=localStorage.getItem(root+'.notes');
    const values=notes?JSON.parse(td.decode(await read(key,'choices',JSON.parse(notes)))):{};
    mount(b,key,values)
-  }catch{button.disabled=false;button.textContent='Ouvrir Regards';issue('Vérifie le mot de passe Regards de cet appareil. Si la copie reste illisible, utilise ton secours.')}
+  }catch{button.disabled=false;button.textContent='Ouvrir Regards';$('#password').setAttribute('aria-invalid','true');$('#password').select();issue('Vérifie le mot de passe Regards de cet appareil. Si la copie reste illisible, utilise ton secours.')}
  }
 
 // Flux privé. Le document, les choix et la clé privée ne sont jamais envoyés.
@@ -1453,6 +1454,31 @@ function mergeChoices(base, local, remote) {
 }
 
 
+ // Seule la présence d’une autre fenêtre du lecteur est signalée.
+ function offerWindow(){
+   const info=$('#windowInfo');
+   if(!info||!('serviceWorker' in navigator)||typeof MessageChannel==='undefined')return;
+   let request=0;
+   function check(){
+     const id=++request;
+     if(!info.isConnected||$('#unlock')?.hidden)return;
+     const worker=navigator.serviceWorker.controller;
+     info.hidden=true;
+     if(!worker)return;
+     const pipe=new MessageChannel();
+     const timeout=setTimeout(()=>pipe.port1.close(),2500);
+     pipe.port1.onmessage=e=>{
+       clearTimeout(timeout);pipe.port1.close();
+       if(id===request&&info.isConnected)info.hidden=e.data!==true
+     };
+     try{worker.postMessage('regards.otherWindow',[pipe.port2])}catch{clearTimeout(timeout);pipe.port1.close()}
+   }
+   navigator.serviceWorker.addEventListener('controllerchange',check);
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+   check()
+ }
+
+
  function init(){
   if('scrollRestoration' in history)history.scrollRestoration='manual';
   if(!window.isSecureContext||!crypto.subtle||location.protocol==='file:'){offline('Ce lecteur doit être ouvert depuis son adresse HTTPS.');return}
@@ -1471,7 +1497,7 @@ function mergeChoices(base, local, remote) {
     initRescue()
   }catch{transient=true;issue('Stockage local indisponible. Garde tes sauvegardes.')}
   $('#unlock').hidden=!existing;$('#load').hidden=!!existing;
-  if(existing)$('#heading').textContent='Déverrouiller';
+  if(existing){$('#heading').textContent='Déverrouiller';offerWindow()}
   $('#once').onclick=()=>{transient=true;$('#unlock').hidden=true;$('#load').hidden=false;issue('')};
   $('#source').onchange=choose;$('#pick').onclick=()=>$('#source').click();
   $('#keep').onchange=toggle;$('#init').onsubmit=enter;$('#unlock').onsubmit=open

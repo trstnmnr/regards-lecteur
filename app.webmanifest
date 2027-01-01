@@ -3,6 +3,7 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "launch_handler": {"client_mode": "focus-existing"},
   "lang": "fr",
   "name": "Regards",
   "short_name": "Regards",
