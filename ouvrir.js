@@ -5,7 +5,13 @@
  const readerVersion=$('#readerVersion').textContent,readerArt=$('#vista').src;
  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const installed=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
- const issue=msg=>{if($('#error'))$('#error').textContent=msg};
+ const issue=msg=>{
+   const el=$('#error');if(!el)return;
+   const anchor=$('#unlock:not([hidden]) button[type=submit]')||$('#init:not([hidden]) #enter')||$('#pick');
+   if(anchor&&msg)anchor.before(el);
+   el.textContent=msg;
+   if(msg)el.scrollIntoView({block:'nearest'})
+ };
  const offline=msg=>{if($('#state'))$('#state').textContent=msg};
  let file,existing='',transient=false,notes=null;
  const rand=n=>crypto.getRandomValues(new Uint8Array(n));
@@ -366,6 +372,7 @@ function ouvrirPistes({mode, readLocal, writeLocal}) {
     .rgEdition span{padding:5px 10px;background:#103c30;color:#f6fff4;border-radius:6px;white-space:nowrap}
     @media(prefers-reduced-motion:no-preference){.rgEdition:before{animation:rgLight .18s ease-out}@keyframes rgLight{from{filter:brightness(1.22)}}}
   `;
+  signature.textContent+="#rgHome,#newsPanel,.rgJump{font:normal 1rem/1.42 -apple-system,system-ui,sans-serif;color:#153a32;overflow-wrap:anywhere;min-width:0}\n#rgHome *,#newsPanel *,.rgJump *{box-sizing:border-box;min-width:0}\n#rgHome{margin:0 0 18px;container-type:inline-size}\n#rgHome .rgLine,.rgJump,#newsPanel .rgActions,#newsPanel .rgTools{display:flex;align-items:stretch;gap:7px;flex-wrap:wrap}\n#rgHome button,.rgJump button{border:1px solid #b6cfc1;border-radius:11px;background:#fffefa;color:#104c3f;font:620 .94rem/1.25 -apple-system,system-ui,sans-serif;min-height:46px;white-space:normal;margin:0;padding:10px 12px;cursor:pointer}\n#rgHome #openVault{width:auto;display:block;font-size:.9rem}\n#rgHome .rgFind{flex:1 1 9rem;background:#103c30;border-color:#103c30;color:white}\n#rgHome #newsEntry{display:flex;align-items:center;text-align:left;padding:11px 12px;margin:4px 0;gap:10px}\n#rgHome #newsEntry[hidden]{display:none}\n#rgHome #newsEntry.new{background:#e0f1e7;border-color:#91b9a8}\n#rgHome #newsEntry strong{max-width:42%;font:650 .94rem/1.25 system-ui}\n#rgHome #newsEntry span{font-size:.91rem;text-align:left}\n#rgResume .rgTag,#rgSignal,#newsPanel #rgCount,#newsPanel .rgStatus{font-size:.87rem;line-height:1.35;color:#375b50;margin:7px 0}\n#rgHome #rgSignal.rgWarn{color:#923c21;font-weight:600}\n#rgHome .rgPins{display:flex;gap:6px;flex-wrap:wrap}\n#rgHome .rgPins button{padding:7px 10px;text-align:left;background:#faf2da;border-color:#dcc99b;color:#533d14}\n@container(min-width:620px){#rgHome{display:grid;grid-template-columns:1fr 1fr;gap:5px 20px;align-items:center}#rgHome .rgLine{grid-area:1/1}#rgHome #rgResume{grid-area:2/1/4/3}#rgHome #newsEntry{grid-area:1/2}#rgHome #rgSignal{grid-area:4/1/5/3}}\n.rgWhy{display:block;font:normal .92rem/1.35 system-ui;letter-spacing:0;text-transform:none;margin:4px auto 0;color:inherit}\n.rgJump{margin:8px 0 12px}.rgJump>div{flex-basis:100%;font-size:.93rem}.rgJump button{background:#e5f2ea}\n#newsPanel{width:min(100%,42rem);max-width:100%;box-sizing:border-box;max-height:92vh;max-height:92dvh;scroll-padding-top:86px}\n#newsPanel .feedTop h2{font-size:1.57rem;margin:0;line-height:1.15}\n#newsPanel .feedInner{padding-top:6px}\n#newsPanel button,#newsPanel a,#newsPanel summary{cursor:pointer;touch-action:manipulation;min-height:44px;white-space:normal;line-height:1.3}\n#newsPanel button{font:620 .94rem/1.3 system-ui;padding:9px 12px}\n#newsPanel summary{display:block;padding:12px 0;color:#175345;font-weight:630}\n#newsPanel button:disabled{cursor:default;opacity:1;background:#ebefed;color:#50615a;border-color:#d5e0dc}\n#newsPanel a{color:#0b5a4b;max-width:100%;text-decoration:underline;text-underline-offset:3px}\n#newsPanel .feedInner button.textFeed{font-size:.9rem}\n#newsPanel .rgTools button,#newsPanel .rgActions button{margin:0;flex:1 1 7rem;min-width:0;padding:8px 6px}\n#newsPanel .rgTools button{background:#edf5ef}\n#newsPanel .rgTools button:disabled{background:#eee}\n#newsPanel .rgActions .rgPin{flex:0 1 auto}\n#newsPanel #collectBox{padding:0 0 8px;background:none;border:none;border-bottom:1px solid #c9dcd1;border-radius:0;margin:0}\n#newsPanel #collectState:empty{display:none}\n#newsPanel #collectState:not(:empty){padding:9px 0 2px;font-size:.93rem}\n#newsPanel .rgStatus{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0 0 5px}\n#newsPanel .rgDay h3{font-size:1rem;margin:14px 0 7px}\n#newsPanel .rgDay article{background:white;border-radius:14px;padding:14px;margin:0 0 10px}\n#newsPanel .rgDay strong{display:block;font:normal 1.45rem/1.18 Georgia,serif;margin:5px 0;color:#103c30}\n#newsPanel .rgDay small,#newsPanel .rgItem small{display:block;font:640 .86rem/1.35 system-ui;color:#255b4a}\n#newsPanel .rgDay p{margin:8px 0 12px}\n#newsPanel .rgDay .hintFeed{margin:14px 0 0;font-size:.94rem}\n#newsPanel .rgDay .rgChoice{font-size:.93rem;color:#174e3d;background:#ebf5ee;padding:7px}\n#newsPanel .rgChips{display:flex;flex-wrap:wrap;gap:5px}\n#newsPanel .rgChips button{margin:0;border-radius:10px;padding:6px 9px;width:auto;font-size:.91rem}\n#newsPanel .rgChips [aria-pressed=true]{background:#103c30;color:white;border-color:#103c30;text-decoration:underline;text-underline-offset:4px}\n#newsPanel .rgResult{display:flex;gap:10px;align-items:center;border-top:1px solid #d7e3db;padding:9px 0}\n#newsPanel button.rgItem{color:#153a32;flex:1;text-align:left;display:grid;gap:5px;font:normal .92rem/1.35 system-ui;margin:0;background:transparent;border:0;padding:6px 1px}\n#newsPanel .rgItem b{font:normal 1.24rem/1.2 Georgia,serif}\n#newsPanel .rgExcerpt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n#newsPanel .rgResult .rgPin{width:auto;max-width:34%;font-size:.88rem;padding:8px}\n#newsPanel #rgTerm{padding:12px;margin:5px 0 12px}\n#newsPanel #rgCount{margin:12px 0}\n#newsPanel .rgSet{padding:12px;background:#e7f1eb;border-radius:15px;margin:5px 0 14px}\n#newsPanel .rgSet h3{margin:0;font-size:1.05rem}\n#newsPanel .rgSet p{margin:6px 0}\n#newsPanel .rgSet button.textFeed{width:100%;text-align:left}\n#newsPanel .rgSet .fine{font-size:.91rem}\n#newsPanel #rgNotice{position:sticky;top:calc(70px + env(safe-area-inset-top));z-index:1}\n#newsPanel #rgNotice.bad{background:#fff1dd}\n#newsPanel :focus-visible,#rgHome :focus-visible,.rgJump button:focus-visible{outline:3px solid #ab5700;outline-offset:2px}\n@media(max-width:620px),(max-height:460px){#newsPanel{width:100%;height:100%;max-height:100%;height:100dvh;max-height:100dvh;border-radius:0}#newsPanel .feedTop{min-height:54px}#newsPanel .feedTop h2{font-size:1.4rem}#newsPanel .rgDay article{padding:12px}#newsPanel .rgChips button{font-size:.85rem;padding:4px 6px;flex:1 0 auto}}\n@media(max-height:440px) and (min-width:500px){#newsPanel .feedInner{padding-top:0}#newsPanel .rgStatus{margin:0}#newsPanel .rgTopline{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px;align-items:center}#newsPanel .rgDay h3{margin:6px 0}#newsPanel .rgFindTools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}#newsPanel #rgTerm{width:36%}#newsPanel #rgCount{margin:0}}\n@media(prefers-reduced-motion:reduce){#newsPanel *{transition:none;animation:none}}\n#newsPanel .rgActions .rgPin{width:auto;max-width:100%}\n#newsPanel .rgActions button{flex:1 1 8rem}\n#newsPanel .feedTop button:focus:not(:focus-visible){outline:0}\n.rgWhy{pointer-events:none}\n#newsPanel .rgTools button{font-size:.92rem;padding:8px}\n#newsPanel .rgResult .rgItem:after{content:'Ouvrir le projet ›';font:600 .87rem/1.35 system-ui;color:#096351}\n#newsPanel .rgTools [data-feed=collect]{background:#e7f2ed;color:#104c3f}\n#newsPanel .rgTools [data-feed=refresh]{background:white;color:#104c3f}\n#newsPanel .rgTools [data-feed]:disabled{color:#53615c;background:#efefef}\n#newsPanel .rgTools [data-feed=collect]:not(:disabled):hover{border-color:#096351}\n#newsPanel .rgChipLabel{color:#395445}\n#newsPanel .rgFindTools input::placeholder{color:#54665f;opacity:1}\n@media(max-height:440px) and (min-width:500px){#newsPanel #rgTerm{width:44%}}\n@media(min-width:800px){#newsPanel .rgDay article{padding:18px 22px}#newsPanel .rgResult{padding:12px 6px}}\n\n";
   document.head.append(signature);
   function editionMark(host,target){
     if(!host||!target||target===host||!host.contains(target)||host.querySelector('.rgEdition'))return;
@@ -447,7 +454,7 @@ function ouvrirPistes({mode, readLocal, writeLocal}) {
    notes=localStorage.getItem(root+'.notes');
    const values=notes?JSON.parse(td.decode(await read(key,'choices',JSON.parse(notes)))):{};
    mount(b,key,values)
-  }catch{button.disabled=false;button.textContent='Ouvrir Regards';issue('Mot de passe incorrect ou copie illisible. Tes données restent intactes.')}
+  }catch{button.disabled=false;button.textContent='Ouvrir Regards';issue('Vérifie le mot de passe Regards de cet appareil. Si la copie reste illisible, utilise ton secours.')}
  }
 
 // Flux privé. Le document, les choix et la clé privée ne sont jamais envoyés.
@@ -600,35 +607,163 @@ function startNews(key, flush,bytes,values,onEdit){
  }
  
  const receipt=x=>x.day+(x.until?'@'+x.until:'');
- function summary(){
-   if(conflict)return 'Rouvre le lecteur';
-   if(!pack)return key?'Associer cet appareil':'Copie temporaire';
-   if(pack.local)return 'En pause ici';
-   if(pack.state==='paused')return 'Collecte en pause';
-   if(!pack.token||!pack.rev)return 'Terminer l’association';
-   const last=pack.feed[0];
-   return last?(receipt(last)>pack.seen?'Nouveau · ':'')+last.news[0].title:'Aucune nouveauté'
+ // Tout ce qui suit est dérivé de la copie ouverte. Aucune recherche n'est envoyée.
+ let query='',facet='all',back=null,busyPin=false;
+ const names=()=>typeof rows!=='undefined'&&Array.isArray(rows)?rows:[];
+ const pins=()=>typeof prefs!=='undefined'&&Array.isArray(prefs?.pinned)?prefs.pinned:[];
+ const markOf=id=>typeof prefs!=='undefined'?prefs?.marks?.[id]||{}:{};
+ const pinLabel=id=>pins().includes(id)?'Retirer l’épingle':'Épingler';
+ const titleOf=r=>String(nameOf(r)||'Projet');
+ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const findRow=id=>names().find(r=>r.id===id);
+ const noteLine=m=>[m.decision&&m.decision!=='Non décidé'?'Décision · '+m.decision:'',m.usage&&m.usage!=='Non renseigné'?'Usage · '+m.usage:''].filter(Boolean).join(' / ');
+ function localState(){
+   if(conflict||cases||syncError)return syncLabel();
+   if(!key)return 'Session temporaire';
+   if(!navigator.onLine)return 'Hors connexion'+(pack?.state==='paused'?' · Pause globale':'');
+   if(pack?.local)return 'En pause ici';
+   if(pack?.state==='paused')return 'Pause globale';
+   return sync()?syncLabel():'Repères sur cet appareil'
  }
- function paint(){
-    const anchor=$('.opening');if(!anchor)return;
-    let b=$('#newsEntry');
-    if(!b){b=document.createElement('button');b.id='newsEntry';b.dataset.feed='show';anchor.after(b)}
-    b.innerHTML='<strong>Nouveautés</strong><span>'+esc(summary())+'</span><b aria-hidden="true">›</b>';
-    if(key){
-      let v=$('#openVault');
-      if(!v){v=document.createElement('button');v.id='openVault';v.dataset.feed='manage';b.after(v)}
-      v.innerHTML='<strong>Réglages</strong><small>'+esc(syncLabel())+'</small>';
-      v.classList.toggle('alert',!!syncError||!!cases)
-    }
-    b.classList.toggle('new',!!(pack?.feed?.length&&receipt(pack.feed[0])>pack.seen&&!pack.local));
+ function updateHome(){
+   const lead=main.querySelector('.opening');
+   if(!lead)return;
+   let hub=main.querySelector('#rgHome');
+   if(!hub){
+     hub=document.createElement('div');hub.id='rgHome';
+     hub.innerHTML='<div class="rgLine">'+say('find','Trouver un projet','rgFind')+(key?say('manage','Réglages'):'')+'</div><div id="rgResume"></div><div id="rgSignal"></div>';
+     const opts=hub.querySelector('[data-feed="manage"]');if(opts)opts.id='openVault';
+     const b=document.createElement('button');b.id='newsEntry';b.dataset.feed='show';b.type='button';
+     hub.append(b);lead.after(hub)
+   }
+   const b=hub.querySelector('#newsEntry'),v=hub.querySelector('#openVault');
+   const news=pack?.feed?.[0];
+   const fresh=!!(news&&receipt(news)>pack.seen&&!pack.local);
+   b.hidden=!key||!pack?.rev;b.classList.toggle('new',fresh);
+   b.innerHTML='<strong>'+(fresh?'Nouveau bulletin':'Nouveautés')+'</strong><span>'+esc(news?.news[0]?.title||'Voir le fil')+'</span><b aria-hidden="true">›</b>';
+   if(v){v.classList.toggle('alert',!!syncError||!!cases);v.setAttribute('aria-label','Réglages et pause · '+localState())}
+   const pinned=pins().map(findRow).filter(Boolean);
+   const strip=hub.querySelector('#rgResume');
+   const labels=pinned.map(r=>say('direct-'+r.id,titleOf(r))).join('');
+   const markup=pinned.length?'<div class="rgTag">Reprendre · '+pinned.length+' / 3 épingles</div><div class="rgPins">'+labels+'</div>':'';
+   if(strip.innerHTML!==markup)strip.innerHTML=markup;
+   const msg=hub.querySelector('#rgSignal');
+   msg.textContent=localState()+(pack?.local&&!navigator.onLine?' · Pause ici':'')+(!pack?.rev&&key?' · Nouveautés non associées':'');
+   msg.classList.toggle('rgWarn',!!(error||syncError||cases||conflict));
+   if(error&&!modal&&navigator.onLine)msg.textContent+=' · Vérifier les réglages';
+   if(!key)msg.textContent='Session temporaire · Exporte tes choix avant de fermer.';
+   annotateViews()
  }
+ function annotateViews(){
+   const guide={kanban:'Où en est chaque projet ?',metro:'Quels projets empruntent le même parcours ?',orbites:'Que garder près de soi ?',constellation:'Quels rapprochements explorer ?', 'arbre genealogique':'D’où vient ce projet ?',matrice:'Que choisir selon le temps disponible ?',frise:'Quand les choses ont-elles évolué ?',chronologie:'Quand les choses ont-elles évolué ?',fiches:'Quel projet consulter ?', 'table de mixage':'Comment répartir mon temps ?',dependances:'Que faut-il préparer avant de poursuivre ?',partition:'Quelles activités se déroulent ensemble ?', 'carte mentale':'Comment se ramifient les idées ?'};
+   for(const el of main.querySelectorAll('button:not([data-open]),a')){
+     if(el.closest('#rgHome')||el.hasAttribute('data-open')||el.closest('nav')||el.querySelector('.rgWhy'))continue;
+     const title=el.querySelector('strong,h2,h3,b')||el;
+     const match=guide[norm(title.textContent)];
+     if(typeof match!=='string'||el.textContent.trim().length>title.textContent.trim().length+4)continue;
+     const small=document.createElement('small');small.className='rgWhy';small.textContent=match;el.append(small)
+   }
+ }
+ function pinControl(r){
+   return key&&!conflict?'<button type="button" data-feed="pin-'+esc(r.id)+'" aria-label="'+esc(pinLabel(r.id)+' · '+titleOf(r))+'" class="rgPin">'+pinLabel(r.id)+'</button>':''
+ }
+ function quickList(){
+   const words=norm(query).split(' ').filter(Boolean);
+   const news=new Map();
+   for(const d of pack?.feed||[])for(const n of d.news)news.set(n.project,(news.get(n.project)||'')+' '+n.title+' '+n.fact);
+   const list=names().filter(r=>{
+     const m=markOf(r.id);
+     if(facet==='pins'&&!pins().includes(r.id)||facet==='usage'&&(!m.usage||m.usage==='Non renseigné')||facet==='dec'&&(!m.decision||m.decision==='Non décidé'))return false;
+     const corpus=norm([titleOf(r),r.domain,noteLine(m),m.note,news.get(r.id)].join(' '));
+     return words.every(w=>corpus.includes(w))
+   }).sort((a,b)=>{
+     const index=r=>pins().indexOf(r.id)<0?4:pins().indexOf(r.id);
+     return index(a)-index(b)||(Date.parse(markOf(b.id).updated)||0)-(Date.parse(markOf(a.id).updated)||0)||titleOf(a).localeCompare(titleOf(b),'fr')
+   });
+   const result=modal.querySelector('#rgResults');
+   modal.querySelector('#rgCount').textContent=list.length+' projet'+(list.length===1?'':'s')+(list.length?' · '+pins().length+' / 3 épinglés':'');
+   modal.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===facet)));
+   result.innerHTML=list.map(r=>{
+     const m=markOf(r.id),line=noteLine(m);
+     return '<div class="rgResult"><button type="button" data-feed="see-'+esc(r.id)+'" class="rgItem"><small>'+esc(r.domain)+(pins().includes(r.id)?' · Épinglé':'')+'</small><b>'+esc(titleOf(r))+'</b>'+(line?'<span>'+esc(line)+'</span>':'')+(m.note?'<span class="rgExcerpt">'+esc(m.note)+'</span>':'')+'</button>'+pinControl(r)+'</div>'
+   }).join('')||'<p>'+(query?'Essaie un autre mot ou retire le filtre.':facet==='pins'?'Épingle jusqu’à trois projets pour les retrouver dès l’accueil.':'Aucun choix enregistré pour ce filtre.')+'</p>'+say('resetFind','Afficher tous les projets');
+ }
+ function finder(){
+   return '<div class="rgFindTools"><input id="rgTerm" type="search" autocomplete="off" aria-label="Chercher dans les projets, notes et bulletins" placeholder="Projet, note ou bulletin" value="'+esc(query)+'"><div class="rgChips">'+Object.entries({all:'Tous',pins:'Épinglés',dec:'Décisions',usage:'Usages'}).map(([k,v])=>'<button type="button" data-filter="'+k+'">'+v+'</button>').join('')+'</div><div id="rgCount" role="status"></div></div><div id="rgResults"></div>'
+ }
+ function wireFinder(){
+   const field=modal.querySelector('#rgTerm');if(!field)return;
+   field.oninput=()=>{query=field.value;quickList()};
+   field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();modal.querySelector('#rgResults .rgItem')?.click()}};
+   modal.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{if(!busy){facet=b.dataset.filter;quickList()}});
+   quickList()
+ }
+ async function changePin(id){
+   const r=findRow(id);
+   req(r&&key&&!conflict&&!cases&&!dialogs.length,'Ferme la fiche ou compare les versions avant de modifier les épingles.');
+   const before=pins(),remove=before.includes(id);
+   if(!remove&&before.length>=3){resetStatus('Trois projets sont déjà épinglés. Retire une épingle dans « Trouver un projet » puis « Épinglés ».');return}
+   req(await flush(),'Vérifie la sauvegarde de tes choix.');
+   ensureActive();
+   const pinned=remove?before.filter(k=>k!==id):[...before,id];
+   const next=validate({...prefs,pinned});
+   req(JSON.stringify(next.pinned)===JSON.stringify(pinned));
+   await commitLocal({...values},next,'Avant une épingle');
+   if(sync()?.on){sendPending=true;schedule(3600)}
+   resetStatus((remove?'Épingle retirée · ':'Épinglé sur l’accueil · ')+titleOf(r))
+ }
+ function jumpTo(id,from){
+   const r=findRow(id);if(!r)return;
+   if(from)back={tab:activeTab,top:modal.scrollTop,id,focus:document.activeElement?.dataset.feed,ready:false};
+   else back=null;
+
+   if(modal)closePanel();
+   const b=document.createElement('button');b.dataset.open=id;b.hidden=true;main.append(b);b.click();b.remove();
+   requestAnimationFrame(enhanceSheet)
+ }
+ function enhanceSheet(){
+   const sheet=$('#sheet');if(!sheet)return;
+   const d=typeof lastDialog==='function'?lastDialog():null;
+   if(!d&&back?.ready&&!modal){
+     const entry=back;back=null;
+     show(false,entry.tab);
+     modal.scrollTop=entry.top;
+     const target=Array.from(modal.querySelectorAll('[data-feed]')).find(b=>b.dataset.feed===entry.focus);
+     target?.focus({preventScroll:true});return
+   }
+   if(d?.k!=='project')return;
+   if(back&&back.id===d.x)back.ready=true;
+   const record=sheet.querySelector('[data-record]'),title=sheet.querySelector('h1,h2');
+   if(!title||!record||sheet.querySelector('.rgJump'))return;
+   const r=findRow(d.x);if(!r)return;
+   const nav=document.createElement('div');nav.className='rgJump';
+   const m=markOf(d.x),context=noteLine(m);
+   if(context){const cue=document.createElement('div');cue.textContent=context;nav.append(cue)}
+   const el=document.createElement('button');el.type='button';el.textContent='Décision, usage et note';
+   el.onclick=()=>{
+     const section=record.closest('section,form,details')||record.parentElement;
+     for(let p=record;p&&p!==sheet;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
+     const target=Array.from(section?.querySelectorAll('select,textarea,input:not([type=hidden])')||[]).find(el=>el.getClientRects().length)||record;
+     if(target.getClientRects().length){target.scrollIntoView({block:'center'});if(!target.matches('textarea,input'))target.focus({preventScroll:true})}else section?.scrollIntoView({block:'center'})
+   };
+   nav.append(el);
+   const native=Array.from(sheet.querySelectorAll('button')).find(b=>/^(epingler|desepingler|retirer l epingle)( |$)/.test(norm(b.textContent))&&!b.disabled&&!b.hidden);
+   if(native&&native.getClientRects().length&&native.getBoundingClientRect().top>sheet.getBoundingClientRect().top+sheet.clientHeight){
+     const pin=document.createElement('button');pin.type='button';pin.textContent=pinLabel(d.x);pin.onclick=()=>native.click();nav.append(pin)
+   }
+   title.after(nav)
+ }
+ if($('#sheet'))new MutationObserver(enhanceSheet).observe($('#sheet'),{childList:true});
  function feedHtml(){
-   if(!pack?.feed?.length)return '<div class="emptyFeed"><h3>Rien à reprendre pour l’instant</h3><p>Les nouvelles traces apparaîtront ici après la prochaine collecte utile. Tes notes restent séparées.</p></div>';
-   return pack.feed.map(batch=>'<section><h3>'+esc(date(batch.day))+'</h3>'+batch.news.map(n=>{
-     const has=JSON.parse($('#dataset').textContent).rows.some(x=>x.id===n.project);
-     return '<article><strong>'+esc(n.title)+'</strong><p>'+esc(n.fact)+'</p>'+(n.hint?'<p class="hintFeed">Piste · '+esc(n.hint)+'</p>':'')+'<div class="linksFeed">'+n.links.map(l=>a(l.url,l.label)).join('')+(has?say('see-'+n.project,'Voir le projet','textFeed'):'')+'</div></article>'
+   if(!pack?.feed?.length)return '<div class="emptyFeed"><h3>Aucun bulletin reçu</h3><p>Tu peux retrouver tes projets sur l’accueil pendant que tu attends les nouveautés.</p></div>';
+   return pack.feed.map(batch=>'<section class="rgDay"><h3>'+esc(date(batch.day))+'</h3>'+batch.news.map(n=>{
+     const r=findRow(n.project),decision=r&&noteLine(markOf(r.id));
+     return '<article>'+(r?'<small>'+esc(titleOf(r))+'</small>':'<small>Sans projet associé</small>')+'<strong>'+esc(n.title)+'</strong><p>'+esc(n.fact)+'</p>'+(decision?'<p class="rgChoice">'+esc(decision)+'</p>':'')+(r?'<div class="rgActions">'+say('see-'+n.project,'Ouvrir le projet','primaryFeed')+pinControl(r)+'</div>':'')+(n.hint?'<p class="hintFeed"><b>Suggestion</b> · '+esc(n.hint)+'</p>':'')+'<div class="linksFeed">'+n.links.map(l=>a(l.url,l.label)).join('')+'</div></article>'
    }).join('')+'</section>').join('')
  }
+
+
+ function paint(){updateHome()}
  function tokenBox(){
    return '<h3>Accès à GitHub</h3><p>'+a(tokenURL,'Créer un jeton à permissions fines')+'</p><p>Choisis <b>Only select repositories</b>, uniquement <b>regards-sync</b>. Pour <b>Contents</b>, choisis <b>Read-only</b>. Ce niveau suffit pour recevoir les nouveautés. Pour demander une collecte ou partager tes repères, choisis Read and write pour Contents. Garde uniquement les métadonnées obligatoires en plus.</p><details><summary>Commander la pause depuis Regards</summary><p>Facultatif. Pour agir sur les deux appareils, choisis <b>Read and write</b> pour Contents du seul dépôt privé. Un tel jeton peut modifier tous les fichiers de ce dépôt. La case des commandes globales concerne la pause, la reprise et l’arrêt. Les demandes de collecte et le partage des repères sont indépendants. En lecture seule, demande la pause de la collecte à ChatGPT.</p></details><label>Jeton GitHub réservé à ce dépôt<input type="password" id="feedToken" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="github_pat_…"></label><label class="optFeed"><input id="feedWrite" type="checkbox">Autoriser les commandes globales en écriture</label><p class="fine">Le jeton est chiffré sur cet appareil. Quand il expire, utilise « Renouveler le jeton ». Il est envoyé exclusivement à l’API GitHub. Ne le colle jamais dans une conversation.</p>'+say('link','Vérifier et connecter','primaryFeed')
  }
@@ -641,7 +776,13 @@ function startNews(key, flush,bytes,values,onEdit){
    if(!pack)return '<h3>Un même fil sur tes appareils</h3><p>Retrouve les dernières productions et décisions repérées. Le partage de tes repères reste facultatif.</p>'+say('new','Configurer le premier appareil','primaryFeed')+say('receive','Associer le second appareil')+'<details><summary>Comment cela fonctionne</summary><p>Tes appareils déchiffrent les nouveautés transmises par ChatGPT via un dépôt GitHub privé. Le contenu envoyé est chiffré, les dates de transmission restent visibles par GitHub. Aucune connexion au dépôt avant ton accord.</p></details>'+say('cleanup','Arrêt et suppression','textFeed')+eraseLocal();
    if(!pack.rev)return '<h3>1 · Autoriser le destinataire</h3><p>Envoie uniquement cette demande à ChatGPT dans la conversation Regards. Elle contient une clé publique qui permet de chiffrer les nouveautés pour tes appareils.</p><textarea id="publicRequest" aria-label="Demande d’association sans secret" readonly rows="3" spellcheck="false">Activer mon flux Regards avec cette clé publique RSA-OAEP SHA-256 '+esc(pack.pub)+'</textarea>'+say('copy','Copier la demande','primaryFeed')+'<p class="fine">Après confirmation de ChatGPT, passe à la connexion. Si tu as déjà associé un autre appareil, utilise son fichier de jumelage à la place.</p>'+say('token','2 · Connecter ce lecteur')+say('forget','Annuler cette association','dangerFeed');
    const pause=pack.state==='paused';
-   return '<h3>Cet appareil</h3><p>'+ (pack.local?'Aucune vérification automatique.':'À l’ouverture et au retour dans Regards, les nouveautés sont vérifiées si le réseau est disponible.')+'</p>'+say('local',pack.local?'Reprendre ici':'Suspendre sur cet appareil')+say('send','Associer un autre appareil')+say('token','Renouveler le jeton','textFeed')+'<h3>Tous les appareils</h3><p>Les commandes globales agissent sur la collecte de 20 h et les prochaines demandes et se propagent à la prochaine connexion. Une tâche déjà lancée peut finir.</p>'+(pack.write?say(pause?'resume':'pause',pause?'Tout reprendre':'Tout suspendre partout','primaryFeed'):'<p>Pour tout suspendre depuis Regards, active les commandes globales. En lecture seule, demande à ChatGPT de suspendre la collecte.</p>')+say('control',pack.write?'Masquer les commandes globales':'Autoriser les commandes globales en écriture','textFeed')+'<p class="fine">Cette commande nécessite le droit Contents en écriture. La pause globale suspend aussi le partage des repères. Pour arrêter aussi les vérifications de l’état du flux, suspends « Regards · Nouveautés » et « Regards · À la demande » dans les tâches ChatGPT.</p><details><summary>Déconnexion et suppression</summary><p>Dissocier retire de la copie active les nouveautés, les clés du flux et le jeton. Les copies antérieures et les secours sont indépendants. Tes notes sont conservées. Pense au jumelage avant de retirer ton dernier appareil.</p>'+say('forget','Dissocier cet appareil','dangerFeed')+(pack.write?'<p>Vider arrête les futures collectes et retire les nouveautés du flux courant. Vide d’abord les repères distants si tu les partages. Les anciennes versions chiffrées restent dans Git et les appareils hors ligne gardent leur copie.</p>'+say('erase','Vider le flux et arrêter partout','dangerFeed'):'')+say('cleanup','Guide de suppression complète','textFeed')+'</details>'+eraseLocal()
+   const global=pack.write?say(pause?'resume':'pause',pause?'Tout reprendre':'Tout suspendre partout'):'';
+   return '<div class="rgSet"><h3>Collectes et synchronisation</h3><p class="fine">'+(pause?'Pause globale enregistrée.':pack.local?'Pause sur cet appareil. Les collectes restent indépendantes.':'Flux actif au dernier contrôle.')+(!navigator.onLine?' Hors connexion.':'')+'</p>'+
+    say('local',pack.local?'Reprendre ici':'Suspendre sur cet appareil')+'<p class="fine">Ici, la pause bloque la réception et la synchronisation. Les collectes programmées continuent indépendamment.</p>'+global+
+    (!pack.write?say('control','Autoriser les commandes globales en écriture','textFeed'):'')+
+    '<p class="fine">'+(pack.write?'La pause globale':'Pour suspendre partout, autorise les commandes globales avec un jeton en écriture. Cette pause')+' arrête la collecte de 20 h, les demandes et le partage des repères à la prochaine vérification. Une tâche déjà lancée peut finir.</p>'+
+    '<details><summary>Suspendre seulement la collecte de 20 h</summary><p>Dans les tâches ChatGPT, suspends « Regards · Nouveautés ». Garde « Regards · À la demande » active. Les repères restent indépendants. Si tu espaces les collectes, des activités peuvent manquer.</p></details></div>'+
+    syncMenu()+'<details><summary>Appareils et accès GitHub</summary>'+say('send','Associer un autre appareil')+say('token','Renouveler le jeton','textFeed')+(pack.write?say('control','Masquer les commandes globales','textFeed'):'')+'</details><details><summary>Collecte à la demande et confidentialité</summary><p>Seuls un identifiant aléatoire et l’heure accompagnent la demande dans le dépôt privé. GitHub en garde l’historique. Le jeton doit pouvoir écrire dans Contents. Pour arrêter ce déclencheur, suspends « Regards · À la demande » dans ChatGPT. Laisse la demande de fusion ouverte.</p></details><details><summary>Déconnexion et suppression</summary><p>Dissocier retire de la copie active les nouveautés, les clés du flux et le jeton. Les copies antérieures et les secours sont indépendants. Tes notes sont conservées. Pense au jumelage avant de retirer ton dernier appareil.</p>'+say('forget','Dissocier cet appareil','dangerFeed')+(pack.write?'<p>Vider arrête les futures collectes et retire les nouveautés du flux courant. Vide d’abord les repères distants si tu les partages. Les anciennes versions chiffrées restent dans Git et les appareils hors ligne gardent leur copie.</p>'+say('erase','Vider le flux et arrêter partout','dangerFeed'):'')+say('cleanup','Guide de suppression complète','textFeed')+'</details>'+eraseLocal()
  }
 let rescue=null;
  const warnBackup='Le fichier et la clé réunis donnent accès à ta sauvegarde. Garde-les séparément. Ne les envoie ni à ChatGPT ni à GitHub.';
@@ -681,7 +822,7 @@ let rescue=null;
    }
  }
  function vaultMenu(){
-   return '<div class="panelBlock"><h3>Protéger mes données</h3>'+say('kit','Secours et transfert','primaryFeed')+say('password','Changer mon mot de passe')+say('history','Versions de mes repères')+'</div>'+syncMenu()+
+   return '<div class="panelBlock"><h3>Protéger mes données</h3>'+say('kit','Secours et transfert','primaryFeed')+say('password','Changer mon mot de passe')+say('history','Versions de mes repères')+'</div>' +
    (roots.length>1?'<details><summary>Copies antérieures · '+(roots.length-1)+'</summary><p>Depuis l’écran de déverrouillage, tu peux y revenir avec leur mot de passe. Elles peuvent encore contenir les anciens jetons. Vérifie la nouvelle copie avant de les effacer.</p>'+say('prune','Effacer les anciennes copies','dangerFeed')+'</details>':'')
  }
 
@@ -783,8 +924,9 @@ function mergeChoices(base, local, remote) {
    if(cases)return 'Versions à comparer';
    if(syncError)return 'Repères à vérifier';
    const s=sync();
-   if(!s)return 'Secours et synchronisation';
+   if(!s)return 'Sur cet appareil uniquement';
    if(!s.on||pack?.local||pack?.state==='paused')return 'Repères en pause';
+   if(!navigator.onLine)return 'Hors connexion · reprise au retour du réseau';
    if(sendPending||!s.rev||!stampTry)return 'Repères en attente';
    return 'Repères synchronisés'
  }
@@ -1007,22 +1149,27 @@ function mergeChoices(base, local, remote) {
  function jobText(){
    if(!navigator.onLine)return 'Hors connexion. Tu peux relire les bulletins enregistrés.';
    if(signalMessage)return signalMessage;
-   if(!job)return 'Lance une collecte avec ChatGPT sans attendre celle de 20 h.';
+   if(!job)return '';
    const when=jobStamp(job.at);
    if(pending())return (job.id===ownRequest?'Demande envoyée le ':'Demande déjà en cours depuis le ')+when+'. Tu peux fermer Regards et revenir dans quelques minutes.';
    if(job.status==='pending')return 'Demande du '+when+' sans confirmation. Vérifie la tâche « Regards · À la demande » dans ChatGPT avant de réessayer.';
-   const label={empty:'Aucune nouveauté à ajouter',done:jobRead===job.id?(jobChanged?'Nouveau bulletin reçu':'Collecte terminée, bulletin déjà à jour'):'Nouveau bulletin disponible. Utilise « Actualiser » pour le lire',partial:'Vérification incomplète. Réessaie plus tard',error:'Collecte interrompue. Réessaie plus tard'};
+   const label={empty:'Aucune nouveauté à ajouter',done:jobRead===job.id?(jobChanged?'Nouveau bulletin reçu':'Collecte terminée, bulletin déjà à jour'):'Nouveau bulletin disponible. Récupère le bulletin pour le lire',partial:'Vérification incomplète. Réessaie plus tard',error:'Collecte interrompue. Réessaie plus tard'};
    return label[job.status]+' · '+when+'.'
  }
  function jobPanel(){
-   if(!connected())return '';
-   return '<div id="collectBox">'+say('collect','Rechercher des nouveautés','primaryFeed')+'<div role="status" id="collectState" class="fine"></div><details><summary>Que font les deux boutons ?</summary><p>« Actualiser » lit le dernier bulletin chiffré. « Rechercher des nouveautés » demande une collecte à ChatGPT. Le résultat apparaît ici dès réception.</p><p>Seuls un identifiant aléatoire et l’heure sont transmis avec la demande au dépôt privé. GitHub conserve son historique. Le droit Contents en écriture déjà utilisé pour les repères suffit.</p><p>Pour désactiver la collecte à la demande, suspends « Regards · À la demande » dans ChatGPT. Laisse la demande de fusion privée ouverte, sans la fusionner.</p></details></div>'
+   const checked=pack.checked?'Vérifié le '+esc(jobStamp(pack.checked)):'Pas encore vérifié';
+   return '<div id="collectBox"><div class="rgTopline"><div class="rgStatus"><span>'+checked+'</span>'+say('settings','Réglages et pause','textFeed')+'</div><div class="rgTools">'+
+     (pack.local?say('local','Reprendre ici'):say('refresh','Récupérer le dernier bulletin'))+
+     (connected()?say('collect','Lancer une collecte'):'')+'</div></div>'+
+     '<div role="status" id="collectState" class="fine"></div></div>'
  }
  function paintJob(){
    const b=modal?.querySelector('[data-feed="collect"]'),target=modal?.querySelector('#collectState');
-   if(!b||!target)return;
+   if(!target)return;
+   const read=modal?.querySelector('[data-feed="refresh"]');if(read)read.disabled=busy||!navigator.onLine;
+   if(!b){target.textContent=!navigator.onLine?'Hors connexion · bulletins enregistrés uniquement.':'';return}
    b.disabled=busy||!connected()||pending()||!navigator.onLine;
-   b.textContent=pending()?'Réponse en attente':'Rechercher des nouveautés';
+   b.textContent=pending()?'Demande en cours':'Lancer une collecte ChatGPT';
    const message=jobText();if(target.textContent!==message)target.textContent=message
  }
  async function controlFile(p,ask){
@@ -1077,7 +1224,7 @@ function mergeChoices(base, local, remote) {
      }catch{
        if(epoch!==jobEpoch||!panelLive())return;
        if(p!==pack||busy){watchJob(3000);return}
-       signalMessage=pending()?'Demande envoyée. Réponse momentanément inaccessible.':'État de la demande inaccessible. Utilise « Actualiser » pour vérifier la connexion.'
+       signalMessage=pending()?'Demande envoyée. Réponse momentanément inaccessible.':'État de la demande inaccessible. Récupère le bulletin pour vérifier la connexion.'
      }
      paintJob();
      if(pending())watchJob(Math.min(20000,Math.max(500,ttl+Date.parse(job.at)-Date.now()+50)))
@@ -1109,7 +1256,7 @@ function mergeChoices(base, local, remote) {
            job={...remoteJob,status:'pending'};return
          }
          if(e.message.startsWith('Accès refusé'))fail('Écriture refusée ou limite GitHub atteinte. Vérifie le droit Contents en écriture sur le seul dépôt privé.');
-         fail('Envoi non confirmé. Utilise « Actualiser » avant de réessayer.')
+         fail('Envoi non confirmé. Récupère le bulletin avant de réessayer.')
        }
        job={...d,status:'pending'}
      }
@@ -1117,25 +1264,26 @@ function mergeChoices(base, local, remote) {
      signalMessage='';watchJob(2000)
    }
  }
- const revisitJob=()=>watchJob();
+ const revisitJob=()=>{paint();watchJob();if(modal)paintStatus()};
  document.addEventListener('visibilitychange',revisitJob);window.addEventListener('online',revisitJob);window.addEventListener('offline',revisitJob);
 
  function panel(){
    if(conflict)return '<p>La copie locale a changé ou est illisible. Rouvre le lecteur sans effacer tes notes.</p>';
    if(activeTab==='cleanup')return cleanup();
-   if(activeTab==='settings')return (key?vaultMenu():'')+setup();
+   if(activeTab==='find')return finder();
+   if(activeTab==='settings')return setup()+(key?vaultMenu():'');
    if(key){const extra=protection()||syncPanel();if(extra!==null)return extra}
    if(activeTab==='token')return tokenBox();
    if(activeTab==='send')return '<h3>Nouvel appareil</h3><p>En une seule fois, transfère ta galerie, tes choix et le jumelage. Dans le secours, coche « Inclure le jumelage et le jeton GitHub ». Sur le nouvel appareil, choisis « Restaurer un secours ou un transfert » et crée son propre mot de passe.</p>'+say('kit','Préparer le transfert','primaryFeed')+'<details><summary>Déjà une copie sur l’autre appareil ?</summary><p>Pour conserver ses choix et associer uniquement les nouveautés, envoie un jumelage classique.</p><p>Le fichier de jumelage contient la clé du flux et le jeton, protégés par le mot de passe Regards de cet appareil. Il ne contient pas tes projets ni tes notes.</p><p>Transmets-le uniquement à ton autre appareil, par AirDrop. Dans le lecteur sur cet appareil, ouvre ta copie chiffrée puis choisis « Nouveautés » et « Associer le second appareil ».</p>'+say('download','Enregistrer le jumelage chiffré','primaryFeed')+'<p class="fine">Après association, efface le fichier des deux appareils. Ne le dépose pas sur GitHub ou dans ChatGPT.</p></details>';
    if(activeTab==='receive')return '<h3>Recevoir le jumelage</h3><p>Un fichier de secours avec sa clé ? Utilise « Restaurer un secours ou un transfert » sur l’écran de déverrouillage. Ici, choisis uniquement un fichier Regards-jumelage.json.</p><p>Depuis le premier appareil, ouvre Nouveautés puis Réglages et « Associer un autre appareil ». Transmets le fichier par AirDrop.</p><label>Fichier de jumelage chiffré<input type="file" id="pairFile"></label><label>Mot de passe Regards du premier appareil<input type="password" id="pairPass" autocomplete="off"></label>'+say('import','Vérifier et associer','primaryFeed');
-   return '<div class="feedHead"><span class="fine">'+(pack.checked?'Vérifié le '+esc(new Date(pack.checked).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'')+'</span>'+say(pack.local?'local':'refresh',pack.local?'Reprendre ici':'Actualiser','textFeed')+'</div>'+jobPanel()+feedHtml()
+   return jobPanel()+feedHtml()
  }
  function draw(keep=false){
    stopWatch();paint();if(!modal)return;
    const top=modal.scrollTop,last=modal.querySelector(':focus')?.dataset.feed,expanded=modal.querySelector('#collectBox details')?.open;
    const news=pack?.rev>0;
-   modal.innerHTML='<div class="feedTop"><h2 id="headingFeed">'+(activeTab==='news'?'Nouveautés':activeTab==='kit'?'Secours':activeTab==='history'?'Versions':'Réglages')+'</h2>'+say('close','Fermer','textFeed')+'</div><div class="feedInner">'+(news&&activeTab==='news'?say('settings','Réglages et pause','smallFeed'):activeTab==='settings'?(news?say('news','Retour aux nouveautés','textFeed'):''):say('settings','Retour aux réglages','textFeed'))+'<div class="feedState" role="status"></div><div id="feedBody">'+panel()+'</div></div>';
-   paintStatus();
+   modal.innerHTML='<div class="feedTop"><h2 id="headingFeed">'+(activeTab==='find'?'Projets':activeTab==='news'?'Nouveautés':activeTab==='kit'?'Secours':activeTab==='history'?'Versions':'Réglages')+'</h2>'+say('close','Fermer','textFeed')+'</div><div class="feedInner">'+(['find','news'].includes(activeTab)?'':activeTab==='settings'?(news?say('news','Retour aux nouveautés','textFeed'):''):say('settings','Retour aux réglages','textFeed'))+'<div class="feedState" id="rgNotice" role="status"></div><div id="feedBody">'+panel()+'</div></div>';
+   wireFinder();paintStatus();
    if(keep&&expanded&&modal.querySelector('#collectBox details'))modal.querySelector('#collectBox details').open=true;
    modal.scrollTop=keep?top:0;
    const focus=keep&&last&&Array.from(modal.querySelectorAll('button')).find(el=>el.dataset.feed===last&&!el.disabled);
@@ -1145,23 +1293,24 @@ function mergeChoices(base, local, remote) {
  function paintStatus(){
    if(!modal)return;
    const el=modal.querySelector('.feedState');
-   el.textContent=busy?'Vérification en cours…':error||status||(pack?.local?'Suspendu ici.':pack?.state==='paused'?'Collecte en pause.':'');
+   el.textContent=busy?(busyPin?'Enregistrement…':'Vérification en cours…'):error||status||(activeTab==='find'?'':(pack?.local?'Suspendu ici.':pack?.state==='paused'?'Collecte en pause.':''));
    el.classList.toggle('bad',!!error&&!busy);
    modal.querySelectorAll('button').forEach(b=>b.disabled=busy&&(b.dataset.feed!=='close'||['password','kit','history','rep','resolve','settings'].includes(activeTab)));
+   if(!navigator.onLine)modal.querySelectorAll('[data-feed=pause],[data-feed=resume],[data-feed=erase],[data-feed=sync-now],[data-feed=sync-start],[data-feed=sync-on],[data-feed=sync-purge]').forEach(b=>b.disabled=true);
    paintJob()
  }
- function show(settings=false){
+ function show(settings=false,tab=''){
    if(!busy&&!conflict){status='';if(settings)error=''}
-   focusBack=document.activeElement;activeTab=!settings&&pack?.rev?'news':'settings';
+   focusBack=document.activeElement;activeTab=tab||(!settings&&pack?.rev?'news':'settings');
    modal=document.createElement('dialog');modal.id='newsPanel';modal.setAttribute('aria-labelledby','headingFeed');document.body.appendChild(modal);
    modal.addEventListener('cancel',e=>{e.preventDefault();closePanel()});
    modal.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();closePanel()}});
    document.documentElement.classList.add('newsOpen');
    if(modal.showModal)modal.showModal();else modal.setAttribute('open','');
-   draw()
+   draw();if(pending()&&panelLive())watchJob()
  }
  function closePanel(){
-   if(busy&&['password','kit','history','rep','resolve','settings'].includes(activeTab))return;
+   if(busyPin||busy&&['password','kit','history','rep','resolve','settings'].includes(activeTab))return;
    rescue=null;if(!modal)return;stopWatch();jobChanged=false;modal.remove();modal=null;if(sendPending)schedule(800);
    document.documentElement.classList.remove('newsOpen');if(focusBack?.isConnected)focusBack.focus({preventScroll:true});
    if(!busy&&pack?.feed?.length&&activeTab==='news'&&pack.seen<receipt(pack.feed[0]))work(()=>save({...pack,seen:receipt(pack.feed[0])}))
@@ -1171,7 +1320,7 @@ function mergeChoices(base, local, remote) {
    if(busy)return;
    busy=true;error='';paintStatus();
    try{await fn()}catch(e){
-     error=e.name==='Error'&&/^[A-ZÉÀ]/.test(e.message)?e.message:'Connexion interrompue ou données illisibles. Copie précédente conservée.';
+     error=!navigator.onLine&&['news','rep'].includes(activeTab)?'Hors connexion. Tes données restent disponibles sur cet appareil.':e.name==='Error'&&/^[A-ZÉÀ]/.test(e.message)?e.message:'Connexion interrompue ou données illisibles. Copie précédente conservée.';
      if(modal&&!conflict){if(!keep)modal.scrollTop=0;return}
    }finally{busy=false;paintStatus();paint();if(error&&pending()&&panelLive())watchJob(5000)}
    draw(keep)
@@ -1204,6 +1353,8 @@ function mergeChoices(base, local, remote) {
    await useToken(p)
  }
  async function action(id){
+   if(id==='find'){if(!modal){query='';facet='all';show(false,'find');modal.querySelector('#rgTerm')?.focus()}return}
+   if(id.startsWith('direct-')){if(!modal)jumpTo(id.slice(7),false);return}
    if(id==='show'||id==='manage'){if(!modal)show(id==='manage');return}
    if(id==='close'){closePanel();return}
    if(!modal)return;
@@ -1211,10 +1362,9 @@ function mergeChoices(base, local, remote) {
    if(key&&!conflict&&['kit','password','history','rep','resolve'].includes(id)){activeTab=id;error='';status='';return}
    if(key&&!conflict&&['rekey','prepare','getKit','prune'].includes(id))return protectedActions(id);
    if(key&&!conflict&&id.startsWith('sync-'))return syncAction(id.slice(5));
-   if(id.startsWith('see-')){
-     const project=id.slice(4);closePanel();
-     const b=document.createElement('button');b.dataset.open=project;b.hidden=true;main.append(b);b.click();b.remove();return
-   }
+   if(id.startsWith('see-')){jumpTo(id.slice(4),true);return}
+   if(id==='resetFind'){query='';facet='all';draw();modal.querySelector('#rgTerm')?.focus();return}
+   if(id.startsWith('pin-'))return changePin(id.slice(4));
    if(['settings','token','receive','news','cleanup','send'].includes(id)){activeTab=id;error='';status='';draw();return}
    if(id==='copy'){
      const el=$('#publicRequest');
@@ -1240,7 +1390,11 @@ function mergeChoices(base, local, remote) {
      resetStatus('Fichier préparé. Garde-le privé.')
    }
    if(id==='collect')return requestScan();
-   if(id==='refresh')await refresh();
+   if(id==='refresh'){
+     const prev=pack.feed[0]&&receipt(pack.feed[0]);
+     await refresh();
+     if(connected())resetStatus(!pack.feed.length?'Aucun bulletin disponible.':prev===receipt(pack.feed[0])?'Aucun bulletin plus récent.':'Bulletin reçu.');
+   }
    if(id==='local'){
      await save({...pack,local:!pack.local});resetStatus(pack.local?'Synchronisation suspendue ici.':'Synchronisation reprise ici.');
      if(!pack.local){await refresh();schedule(500)}
@@ -1274,7 +1428,8 @@ function mergeChoices(base, local, remote) {
    const item=e.target.closest('button[data-feed]');
    if(!item||item.disabled)return;
    e.stopImmediatePropagation();const id=item.dataset.feed;
-   if(['show','manage','close','copy','settings','token','receive','news','cleanup','send'].includes(id)||id.startsWith('see-'))action(id);
+   if(['show','manage','find','resetFind','close','copy','settings','token','receive','news','cleanup','send'].includes(id)||id.startsWith('see-')||id.startsWith('direct-'))action(id);
+   else if(id.startsWith('pin-')){busyPin=true;work(()=>action(id),true).finally(()=>{busyPin=false})}
    else work(()=>action(id))
  },true);
  new MutationObserver(paint).observe(main,{childList:true});
@@ -1304,6 +1459,8 @@ function mergeChoices(base, local, remote) {
   if('serviceWorker' in navigator){
    navigator.serviceWorker.register('./hors-ligne.js',{scope:'./'}).then(()=>navigator.serviceWorker.ready).then(()=>offline('Lecteur disponible hors connexion.')).catch(()=>offline('Mode hors connexion indisponible.'))
   }else offline('Mode hors connexion indisponible.');
+  const network=()=>{document.body.classList.toggle('rgOffline',!navigator.onLine)};
+  network();window.addEventListener('offline',network);window.addEventListener('online',network);
   if(ios&&!installed){$('#heading').textContent='Installer Regards';$('#install').hidden=false;return}
   try{
     pointer=localStorage.getItem(slots);
@@ -1314,7 +1471,7 @@ function mergeChoices(base, local, remote) {
     initRescue()
   }catch{transient=true;issue('Stockage local indisponible. Garde tes sauvegardes.')}
   $('#unlock').hidden=!existing;$('#load').hidden=!!existing;
-  if(existing)$('#heading').textContent='Retrouver mes projets';
+  if(existing)$('#heading').textContent='Déverrouiller';
   $('#once').onclick=()=>{transient=true;$('#unlock').hidden=true;$('#load').hidden=false;issue('')};
   $('#source').onchange=choose;$('#pick').onclick=()=>$('#source').click();
   $('#keep').onchange=toggle;$('#init').onsubmit=enter;$('#unlock').onsubmit=open
